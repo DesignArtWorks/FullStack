@@ -16,7 +16,7 @@ services:
       STRAPI_DB_USER: ${STRAPI_DB_USER:-strapi_user}
       STRAPI_DB_PASSWORD: ${STRAPI_DB_PASSWORD:?Defina STRAPI_DB_PASSWORD no .env da raiz}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${DOCKER_BIND_IP:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - escala_pg_data:/var/lib/postgresql/data
       - ./Data/postgres/init-multiple-databases.sh:/docker-entrypoint-initdb.d/10-init-multiple-databases.sh:ro
@@ -34,7 +34,7 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "no", "--save", ""]
     ports:
-      - "${REDIS_PUBLIC_PORT:-6379}:6379"
+      - "${DOCKER_BIND_IP:-127.0.0.1}:${REDIS_PUBLIC_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -77,7 +77,7 @@ services:
     volumes:
       - escala_m2_cache:/tmp/.m2
     ports:
-      - "${BACKEND_PORT:-8080}:8080"
+      - "${DOCKER_BIND_IP:-127.0.0.1}:${BACKEND_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health | grep '\"status\":\"UP\"' >/dev/null"]
       interval: 10s
@@ -117,7 +117,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "${STRAPI_PORT:-1337}:1337"
+      - "${DOCKER_BIND_IP:-127.0.0.1}:${STRAPI_PORT:-1337}:1337"
     volumes:
       - ./Backend/cms-strapi/config:/opt/app/config
       - ./Backend/cms-strapi/src:/opt/app/src
@@ -162,7 +162,7 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "${DOCKER_BIND_IP:-127.0.0.1}:${FRONTEND_PORT:-3000}:3000"
     volumes:
       - ./Frontend/web-app3/escala:/app
       - frontend_node_modules:/app/node_modules
