@@ -1,0 +1,37 @@
+# Plano #137
+
+[H1 e fontes](interview.md). Worktree isolado security/issue-137-strapi-dependencies em origin/develop f3426c2765777cf12450cc0c6909c3d3fa170647. H2 depois dos testes e evidências, antes da integração.
+
+## Desenho e arquivos
+Atualizar somente Backend/cms-strapi/package.json e package-lock.json no runtime. Concentrar evidências neste diretório. Usar npm 10 e Node 22.23.5. Subir o piso do Node para 22.20 devido a undici 8.13 (>=22.19) e ao binário opcional de LZMA Linux x64 (^22.20). Remover pins antigos que substituíam versões fornecidas pelo Strapi. Restringir overrides por major e atualizar cross-spawn no lockfile. Validar contra os testes existentes em tests/ e tests/integration/. Sem novo SDK, plugin ou serviço permanente.
+
+## Constitution Check pré-tarefas
+
+| ID | Aplicação e evidência |
+|---|---|
+| CON-01 | PASS. CMS editorial permanece fora de UI → BFF → Spring → PostgreSQL operacional. |
+| CON-02 | PASS. Sem mudança no domínio ou na dívida de modularização. |
+| CON-03 | PENDING. Verificar isolamento de identidade #103 e admin editorial com dados sintéticos. |
+| CON-04 | N/A. Nenhuma regra de escala ou cobrança. |
+| CON-05 | PENDING. Banco descartável sem dados reais. Validar migrações em cópia antes de promover. |
+| CON-06 | PASS desenho. Sem novos endpoints ou comunicação. Verificar leitura e publicação existentes. |
+| CON-07 | PENDING. Validar build e acesso administrativo. Sem redesign. |
+| CON-08 | PENDING. Rastreabilidade no ledger e SCA da revisão. |
+| CON-09 | PASS isolamento inicial. H2, checks e integração pendentes. |
+
+## Risco e rollback
+Dependências transitivas e possíveis migrations internas do Strapi exigem backup e ensaio em homolog antes de qualquer promoção. Em regressão, reverter o par manifest/lock por PR, validar compatibilidade do schema e restaurar snapshot apenas com autorização operacional. Manter bloqueio se riscos retornarem. Não remover controles de CI nem alterar a #136.
+
+## Constitution Check após testes locais, antes de PR
+
+| ID | Evidência |
+|---|---|
+| CON-01 | PASS. Só manifests do CMS e documentação da #137. |
+| CON-02 | PASS. Dependências do fornecedor sem novos módulos da aplicação. |
+| CON-03 | PASS nos testes de identidade #103, sem alteração de autorização. |
+| CON-04 | N/A. Nenhuma regra de escala. |
+| CON-05 | PASS local com banco efêmero. Ensaio com dados representativos ainda necessário antes de produção. |
+| CON-06 | PASS nos casos HTTP existentes, sem mudança de contrato planejada. |
+| CON-07 | PASS build e testes de API administrativa. Revisão visual não realizada. |
+| CON-08 | PENDING. Testes locais e inventário registrados. SCA e React Router impedem aceite integral. |
+| CON-09 | PENDING. Sem merge, promoção ou bypass. |

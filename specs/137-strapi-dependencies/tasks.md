@@ -1,0 +1,36 @@
+# Ledger #137
+
+[Spec](spec.md) · [Plano](plan.md) · [Dossiê](interview.md)
+
+- [x] T001, FR-003. Atualizar origin e isolar checkout em f3426c2. Hash inicial do diff local da #136 2353cd7a4b1ca09ba3df072e182b11581de6ca9492a2e040ab2486228fb2cded.
+- [x] T002, FR-002. Base RED da #99 no PR #135 com 23 High e 2 Critical. Conferir metadata npm e H1 P03.
+- [x] T003, FR-001. Atualizar o par de manifests, conferir resolução, testes e build.
+- [ ] T004, FR-002/003. Registrar riscos, SCA e comparação da #136. H2 após primeira fatia, sem inferir aprovação, merge ou deploy.
+
+## Evidências locais de 17/12/2026
+
+T003 / SC-001 PASS em Linux, Node 22.23.5 e npm 10.9.9. Strapi, plugin-cloud e plugin-users-permissions alinhados em 5.67.0. Os pins de Vite, tar, DOMPurify e Nodemailer que sobrepunham as versões do fornecedor foram retirados. Undici 6 restrito à série 6, permitindo 8.13.0 no core. Semver 7 restrito a 7.8.6. Atualização compatível do cross-spawn no lockfile. Sem --force ou alteração no Trivy.
+
+| Verificação no CMS | Evidência |
+|---|---|
+| npm ci --offline --no-fund --no-audit | 1476 pacotes, scripts de instalação habilitados |
+| npm ls --all | exit 0 |
+| npm run test:security | 13/13, zero skips |
+| npm run build | TypeScript e painel aprovados na repetição após interrupção |
+| npm run test:security:integration | 5/5 TAP, zero skips. PostgreSQL 17 descartável e dados sintéticos. Identidade, painel e publicação editorial preservados nos casos testados |
+| npm sbom --sbom-format=cyclonedx --package-lock-only --offline | 1631 componentes. Lock SHA-256 2e982e597607a2098f51556f4271042574fed88d11e4275773a1f59935d3e051 |
+
+T004 / SC-002 PENDING. Comparação do CycloneDX com as versões de correção do relatório fornecido (#139, mesma contagem na [CI #140](https://github.com/DesignArtWorks/FullStack/actions/runs/50098631897/job/154463957418)). Esta comparação cobre só os alertas conhecidos. Não equivale a um novo resultado Trivy ou npm audit.
+
+| Consumidor e pacote | Base → resolução | Ocorrências anteriores | Situação |
+|---|---|---:|---|
+| execa e cross-env → cross-spawn | 7.0.6 → 7.1.2 | 3 | atende às versões do relatório |
+| Strapi → vite | 6.4.4 → 6.4.6 | 1 | atende |
+| cloud-cli e data-transfer → tar | 7.5.21 → 8.1.5 | 18 | atende pela atualização dos consumidores |
+| content-manager → dompurify | 3.4.17 → 3.5.0 | 1 | atende |
+| data-transfer → ws | 8.21.2 → 8.23.0 | 1 | atende |
+| react-router-dom → react-router | 6.30.6 → 6.30.6 | 1 | bloqueado. [GHSA-x8j4-g9rr-8j87](https://github.com/advisories/GHSA-x8j4-g9rr-8j87) indica correção em 7.18.3, fora do peer ^6.30.3 de Strapi |
+
+Outras pendências citadas na #137: koa-session requer Zod 3.25.76 nesta árvore (reconciliar fontes conforme #134), css-select usa css-what 6.2.2, data-transfer usa stream-json 1.9.1. Glob 7.2.3/13.0.7 e minimatch 10.2.5 permanecem. Cloud CLI já usa minimatch 11.0.10. Aguardar atualização compatível dos consumidores ou decisão formal. Sem supressão ou aceite presumido.
+
+SC-003: worktree distinto. Os 40 caminhos locais da #136 foram preservados. Edições paralelas observadas no manifest do CMS da #136 não foram revertidas nem incluídas aqui. Não confundir versões das branches. O PR #135 só se beneficia após integração e atualização da base.

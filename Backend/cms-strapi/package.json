@@ -18,9 +18,9 @@
     "upgrade:dry": "npx @strapi/upgrade latest --dry"
   },
   "dependencies": {
-    "@strapi/plugin-cloud": "5.56.0",
-    "@strapi/plugin-users-permissions": "5.56.0",
-    "@strapi/strapi": "5.56.0",
+    "@strapi/plugin-cloud": "5.67.0",
+    "@strapi/plugin-users-permissions": "5.67.0",
+    "@strapi/strapi": "5.67.0",
     "fs-extra": "^10.0.0",
     "mime-types": "^2.1.27",
     "pg": "8.8.0",
@@ -40,12 +40,10 @@
   "overrides": {
     "handlebars": "4.7.10",
     "source-map-js": "1.2.2",
-    "vite": "6.4.4",
     "axios": "1.20.0",
     "sharp": "0.35.5",
     "linkify-it": "5.0.2",
     "serialize-javascript": "7.0.3",
-    "tar": "7.5.21",
     "tmp": "0.2.7",
     "webpack-dev-middleware": "7.4.6",
     "brace-expansion@^1.0.0": "^1.1.21",
@@ -53,7 +51,6 @@
     "lodash-es": "^4.18.1",
     "minimatch@^3.0.0": "^3.1.4",
     "nanoid@^3.0.0": "^3.3.18",
-    "nodemailer": "10.0.14",
     "picomatch@^2.0.0": "^2.3.2",
     "postcss": "^8.5.18",
     "shell-quote": "^1.9.0",
@@ -61,15 +58,15 @@
     "koa-session": {
       "zod": "3.25.76"
     },
-    "undici": "6.29.1",
     "markdown-it": "14.3.3",
-    "dompurify": "3.4.17",
     "follow-redirects": "^1.16.1",
     "@modelcontextprotocol/server": "2.4.0",
-    "@modelcontextprotocol/node": "2.1.2"
+    "@modelcontextprotocol/node": "2.1.2",
+    "undici@^6.0.0": "6.29.1",
+    "semver@^7.0.0": "7.8.6"
   },
   "engines": {
-    "node": ">=22.13.0 <23",
+    "node": ">=22.20.0 <23",
     "npm": ">=6.0.0"
   },
   "strapi": {

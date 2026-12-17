@@ -1,0 +1,13 @@
+# #137 — Dependências do CMS
+
+Origem no [dossiê](interview.md) e na #99. O mantenedor precisa de um painel editorial funcional e de evidência de SCA para o PR #135.
+
+## US1 — Atualização compatível
+| Regra | Requisito | Critério de sucesso |
+|---|---|---|
+| RN-137-001, P01/P03 | FR-001 Alinhar Strapi, cloud e users-permissions em 5.67.0 com Node 22 sem downgrade forçado | SC-001 Instalação limpa reproduzível, árvore consistente, build e testes de identidade/editorial com banco descartável |
+| RN-137-002, P01/P02 | FR-002 Confrontar o lockfile com as seis famílias reportadas e preservar o gate SCA | SC-002 Evidência por família e CI sem High/Critical não aceitos. Pendência mantém bloqueio |
+| RN-137-003, P01/P04 | FR-003 Preservar a #136 e contratos do CMS | SC-003 Nenhum arquivo do checkout original alterado, sem supressões nem mudança de autorização |
+
+## Limites e DoR
+Mudança de dependências do CMS global. Sem alteração de schema planejada, contrato BFF/REST, tenant, identidade de usuários finais ou geração de escalas. Strapi permanece editorial. Incompatibilidade de peers, falha de testes ou alerta relevante pendente impedem integração. A compatibilidade de React Router fora dos peers não integra o H1. O escopo de atualização está pronto para a primeira fatia. A aprovação de release continua separada.
