@@ -1,5 +1,7 @@
 # Tarefas — #106 por fases
 
+> **US2 vigente em 17/12/2026.** Ver a última seção e o [contrato offline](contracts/local-validation.md). Registros anteriores de diagnóstico de acesso são históricos e não autorizam execução.
+
 Spec: 106-secret-scanner-pilot | Issue: #106 | [Plano](plan.md) | [Dossiê](interview.md) | [Controles](controls.md)
 Base: 0efcc18f0dc3a8cc53974de363d3f6128ea73cac | Branch: security/issue-106-secret-scanner-pilot
 Fase autorizada: US1, H1 aprovado por Wemerson em 2026-10-08. H2/US2/limpeza PENDING.
@@ -182,3 +184,18 @@ PowerShell não disponível localmente; gate correspondente permanece no CI.
 Somente PostgreSQL 127.0.0.1:5433 e Redis :6379 encontrados ativos; nenhuma
 credencial real foi lida ou autenticada. Sem alterações no runtime da aplicação,
 contratos REST ou domínio; builds/runtime backend serão verificados pelo CI vigente.
+
+## US2 vigente em 17/12/2026 — substitui a validação de acesso de novembro
+
+H1 aprovado pelo responsável em PROV-018. [Plano e check prévio](plan.md). RN-SEC106-003 → FR-006 → SC-006.
+
+- [x] T009 — Redefinir o contrato offline em contracts/local-validation.md, sem fontes privadas, mapeamento de credenciais ou login.
+- [x] T010 — Substituir diagnóstico e testes, conferir inventário, saída, erros e integração ao job. H2 após o resultado e o diff.
+- [ ] T011–T014 — Evidenciar rotação no marco da #99, fechar check do novo head, colher revisão e registrar integração. Sem autorização de merge.
+
+### Evidência do recorte offline para revisão H2
+
+- T009/T010 → RN-SEC106-003 → FR-006 / SC-006 → scripts/security/check_rotation.py, rotation-inventory.json e test_rotation.py → PR #135. O diagnóstico e os testes de autenticação foram retirados. Os comentários 4602088987 e 4602088998 tratavam de classificação de login e limpeza de sessão, etapas que deixam de existir.
+- RED inicial por módulo ausente. GREEN com `python3 -B -m unittest discover -s scripts/security -p 'test_rotation.py' -v`, 15 testes sintéticos sem rede. Execução real da CLI no checkout retornou 3, PENDING, 18/18 obrigações sem evidência registrada. Não são 18 incidentes e não há prova de rotação. Nenhum valor histórico ou ambiente privado foi consultado pela US2.
+- Etapa Bash extraída do YAML e executada em diretórios temporários. REFERENCED → sucesso, PENDING → aviso, INVALID → falha 2. Suítes US1 test-secret-scanner.sh e test-secret-history.sh passaram no Gitleaks fixado sem rede. PowerShell indisponível localmente. Histórico real e checks completos dependem do novo head no GitHub.
+- T011 continua pendente antes do gate final da #99. H2, CI do novo head, integração e atualização final da #99 ainda pendentes. Sem autorização de merge ou promoção da #128.

@@ -1,5 +1,7 @@
 # Plano — #106, piloto por fases
 
+> **US2 vigente em 17/12/2026.** Ver a última seção e o [contrato offline](contracts/local-validation.md). Registros anteriores de diagnóstico de acesso são históricos e não autorizam execução.
+
 Data: 2026-10-08 | Spec: [spec.md](spec.md) | Dossiê: [interview.md](interview.md) | Controles: [controls.md](controls.md)
 Branch: security/issue-106-secret-scanner-pilot | Base: origin/develop@0efcc18f0dc3a8cc53974de363d3f6128ea73cac
 Constituição: [1.0.0](../../.specify/memory/constitution.md) | Execução: [tasks.md](tasks.md)
@@ -167,3 +169,37 @@ redaction, sessão/logout, resposta ambígua, redirects e PostgreSQL read-only.
 Execução real somente após mapping explícito. Rollback via revert do commit do
 novo tooling; preservar scanner histórico e push protection. Não reescrever Git.
 Manutenção histórica continua incidente registrado, sem converter FAIL em PASS.
+
+## Plano vigente de US2 em 17/12/2026
+
+[PROV-018/019](interview.md) substituem o desenho de acesso anterior. A ferramenta de manutenção global compara declarações nos modelos versionados com um inventário de metadados. Retirar o diagnóstico ativo e seus testes. Nenhum dado do runtime, nova dependência, tenant ou alteração no monólito. A dívida arquitetural da aplicação permanece fora do recorte.
+
+### Constitution Check antes das tarefas
+
+| ID | Resultado e evidência de desenho |
+|---|---|
+| CON-01 | PASS. Ferramenta de repositório, sem mudar Next/BFF → Spring → PostgreSQL ou o Strapi editorial. |
+| CON-02 | PASS. Python padrão isolado em scripts/security, sem integração com domínio. |
+| CON-03 | N/A. Sem identidade, autenticação, dados ou operação de tenant. |
+| CON-04 | PASS. PROV-018/019 definem escopo e bloqueio. Nenhuma regra de escala. |
+| CON-05 | PASS desenho. Só nomes públicos, estados e referências numéricas, sem valores ou persistência operacional. |
+| CON-06 | PASS desenho. Contrato CLI local, sem REST ou comunicação externa. |
+| CON-07 | N/A. Sem UI ou alegação comercial. |
+| CON-08 | PENDING. T009/T010, SC-006, testes negativos, inventário e CI a verificar. |
+| CON-09 | PENDING. Checkout isolado do head 4abe0e3, filho de develop f3426c2. H1 nesta conversa. H2 após diff e testes. FAIL histórico preservado. |
+
+T009 revisa spec e contrato. T010 substitui os dois scripts antigos por check_rotation.py, rotation-inventory.json e test_rotation.py. Atualizar o job e o guia. A pausa de revisão ocorre após a atualização do draft, sem merge. Rollback por PR corretivo que preserve US1 e mantenha desativado qualquer diagnóstico de acesso. Não reintroduzir autenticação por reversão automática.
+
+### Constitution Check antes da atualização do PR #135
+
+| ID | Resultado no recorte |
+|---|---|
+| CON-01 | PASS. Diff limitado a tooling, CI e documentação. |
+| CON-02 | PASS. Apenas biblioteca padrão. Sem adapters de acesso no novo verificador. |
+| CON-03 | N/A. Sem usuário, rede, tenant ou alteração de autorização. |
+| CON-04 | PASS. PROV-018/019 registradas. Nenhuma mudança no domínio de escala. |
+| CON-05 | PASS. Inventário sem valores, teste de saída redigida e fontes fixas. A rotação real segue pendente. |
+| CON-06 | PASS local. Contrato CLI 0/2/3 verificado, sem mudança REST. |
+| CON-07 | N/A. Ferramenta sem interface de produto. |
+| CON-08 | PASS local em 15 testes, três estados no workflow e dois harnesses US1. CI remoto PENDING. Builds de runtime fora do diff. |
+| CON-09 | PENDING. Atualização sem reescrita do draft. H2 e integração pendentes. O FAIL histórico permanece registrado. |

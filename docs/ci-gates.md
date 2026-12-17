@@ -16,7 +16,7 @@ A organizacao restringe o GitHub Actions a workflows e actions locais. Por isso 
 | `Backend / Integration` | exige `docker info`, executa `mvn -B -Pintegration test` em Java 25 com acesso ao Docker/Testcontainers e rejeita relatorios ausentes, vazios ou com testes ignorados |
 | `Frontend / Quality and Build` | `pnpm install --frozen-lockfile`, `pnpm run lint`, `pnpm run typecheck` e `pnpm run build` |
 | `CMS / Build` | `npm ci`, `npm run test:security` e `npm run build` no Strapi oficial |
-| `Security / Versioned Secret Scan` | PowerShell rastreado, controles sintéticos e Gitleaks histórico completo de develop/head PR; saída 42 bloqueia por finding, 2 por erro |
+| `Security / Versioned Secret Scan` | PowerShell rastreado, controles sintéticos e Gitleaks histórico completo de develop/head PR; saída 42 bloqueia por finding, 2 por erro. US2 offline em etapa separada rejeita configuração inválida e sinaliza rotação pendente (3) |
 | `Security / Dependency SCA` | CycloneDX/Trivy bloqueiam vulnerabilidades High/Critical não aceitas |
 | `Frontend / Security E2E` | Playwright Auth/BFF/Tenant com backend simulado; não substitui integração Spring |
 | `CI / Required Gate` | falha se qualquer check anterior falhar, for cancelado ou ignorado |

@@ -1,5 +1,7 @@
 # Dossiê — piloto #106: scanner histórico e validação local
 
+> **US2 vigente em 17/12/2026.** Ver a última seção e o [contrato offline](contracts/local-validation.md). Registros anteriores de diagnóstico de acesso são históricos e não autorizam execução.
+
 Issue: [#106](https://github.com/DesignArtWorks/FullStack/issues/106) | Agregadora: [#99](https://github.com/DesignArtWorks/FullStack/issues/99)
 Interlocutor: Wemerson, Product Owner e responsável pelo ambiente | Entrevistador: Codex
 Data: 2026-10-08 | Versão: 1 | Estado: **CONCLUÍDA, com pendências por recorte**
@@ -120,3 +122,9 @@ Gate: **preparação PASS; implementação PENDING**. US1 do scanner pode ser re
 - AB-003 / H1 US2: contrato apresentado, resposta “Aprovo o contrato proposto.”; [contrato](contracts/local-validation.md).
 - AB-004: usuário autorizou “ativar Secret Protection e push protection”; UI autenticada mostrou Secret Protection ativo e Push protection On em 17/11. Sem licença adicional conforme diálogo GitHub. A primeira tentativa foi rejeitada pela revisão automática; autorização específica obtida antes de prosseguir.
 - Mapping real (arquivos/keys/usuários/alvos) ainda solicitado, sem solicitar valores secretos; não adivinhar destinatários.
+
+## Retomada de 17/12/2026 — PROV-018 e PROV-019
+
+- PROV-018, decisão humana nesta conversa (síntese e escopo). “Sim, aprovo a reformulação da US2 da #106 para verificação defensiva de configuração e inventário de rotação, sem tentativas de autenticação. Atualize o FR-006, ajuste o PR #135 e execute os testes, preservando as alterações da #136.” H1 específico para substituir a implementação. Substitui PROV-010/011 e o mapeamento AB-003 de novembro. H2 da nova entrega ainda pendente.
+- PROV-019, respostas humanas anteriores nesta conversa (implicações, AB-001). “Relatar o incidente sobre segredo real, criar uma issue para correção” e “Ficar bloqueado ate a remdeiação, a issue aberta tem que ser filha”. Bloquear a entrega afetada até remediação. A falha de configuração, sozinha, não confirma incidente.
+- A validação de modelos públicos, o formato do inventário e os códigos de saída são escolhas técnicas documentadas no [contrato](contracts/local-validation.md). Nenhuma rotação ou evidência operacional foi presumida.
