@@ -34,3 +34,7 @@ T004 / SC-002 PENDING. Comparação do CycloneDX com as versões de correção d
 Outras pendências citadas na #137: koa-session requer Zod 3.25.76 nesta árvore (reconciliar fontes conforme #134), css-select usa css-what 6.2.2, data-transfer usa stream-json 1.9.1. Glob 7.2.3/13.0.7 e minimatch 10.2.5 permanecem. Cloud CLI já usa minimatch 11.0.10. Aguardar atualização compatível dos consumidores ou decisão formal. Sem supressão ou aceite presumido.
 
 SC-003: worktree distinto. Os 40 caminhos locais da #136 foram preservados. Edições paralelas observadas no manifest do CMS da #136 não foram revertidas nem incluídas aqui. Não confundir versões das branches. O PR #135 só se beneficia após integração e atualização da base.
+
+## H2 — 17/12/2026
+
+Implementação dd28bc5973330a9b20cea84add73860d3b8db59e em security/issue-137-strapi-dependencies. Após apresentação de 18 testes aprovados, build, cobertura de versões de 24 das 25 ocorrências anteriores e pendência do React Router, o responsável decidiu “Abrir PR em Draft, sem merge”. Autoriza publicação e revisão, sem aceite do risco, integração ou promoção.
