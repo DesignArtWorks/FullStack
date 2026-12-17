@@ -8,3 +8,11 @@ c371503f7c6ef5d05c8acaab01eaf8c8c9c43b7a:Frontend/web-app3/escala/playwright.con
 # Decodes to an explicit test-only phrase; isolated Testcontainers/test profile,
 # no occurrence in deployed configuration. Re-review if copied to another file.
 06d2428d4abcab2b94fde1570576b49329756689:Backend/java-app1/demo/src/test/resources/application-test.yml:generic-api-key:11
+# RN-SEC106-002: H3 on 2026-12-17, issue #106, PR #135.
+# Metadata IDs only: bff.nextauth, cms.transfer, cms.encryption.
+c77af3f84c508824f4921c7911aaeb42d81e8aeb:scripts/security/check_rotation.py:escala-secret-assignment:23
+c77af3f84c508824f4921c7911aaeb42d81e8aeb:scripts/security/check_rotation.py:escala-secret-assignment:33
+c77af3f84c508824f4921c7911aaeb42d81e8aeb:scripts/security/check_rotation.py:escala-secret-assignment:35
+c77af3f84c508824f4921c7911aaeb42d81e8aeb:scripts/security/check_rotation.py:escala-secret-assignment:52
+c77af3f84c508824f4921c7911aaeb42d81e8aeb:scripts/security/check_rotation.py:escala-secret-assignment:54
+c77af3f84c508824f4921c7911aaeb42d81e8aeb:scripts/security/check_rotation.py:escala-secret-assignment:55
