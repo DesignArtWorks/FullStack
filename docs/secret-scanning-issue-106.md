@@ -81,3 +81,7 @@ Para registrar uma rotação ou revogação, revise a evidência sanitizada em u
 | 0 | REFERENCED | Todas as referências têm formato válido. Conferência humana ainda necessária. |
 
 Nenhum resultado libera um finding. Relatar segredo real sem expor valores, abrir issue filha e bloquear o PR afetado até remediação. A proteção de push foi observada ativa em 17/11/2026. O inventário não mede a configuração do GitHub.
+
+### Metadados históricos da US2
+
+H3 de 17/12/2026 ([PROV-020](../specs/106-secret-scanner-pilot/interview.md)) limita a exceção a seis referências a IDs de inventário no commit c77af3f. A regra e os controles de reintrodução da US1 permanecem ativos. Nenhuma exceção por arquivo, padrão ou diretório.

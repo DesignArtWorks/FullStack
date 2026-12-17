@@ -8,51 +8,51 @@ ROOT = Path(__file__).resolve().parents[2]
 INVENTORY = "scripts/security/rotation-inventory.json"
 CMS = "Backend/cms-strapi/.env.example"
 COMPOSE = ".env.compose.example"
-# Multiple declarations may describe one rotation obligation.
+# Inventory ID -> variable name. These are declarations, never assigned values.
 TEMPLATES = {
     "Backend/java-app1/demo/.env.example": {
-        "DB_PASS": "postgres.backend",
-        "REDIS_PASSWORD": "redis.password",
-        "JWT_SECRET": "backend.jwt",
-        "RECAPTCHA_SECRET": "backend.recaptcha",
-        "INTERNAL_BFF_SHARED_SECRET": "bff.shared",
-        "STRIPE_SECRET_KEY": "backend.stripe",
-        "STRIPE_WEBHOOK_SECRET": "backend.webhook",
+        "postgres.backend": "DB_PASS",
+        "redis.password": "REDIS_PASSWORD",
+        "backend.jwt": "JWT_SECRET",
+        "backend.recaptcha": "RECAPTCHA_SECRET",
+        "bff.shared": "INTERNAL_BFF_SHARED_SECRET",
+        "backend.stripe": "STRIPE_SECRET_KEY",
+        "backend.webhook": "STRIPE_WEBHOOK_SECRET",
     },
     "Frontend/web-app3/escala/.env.example": {
-        "NEXTAUTH_SECRET": "bff.nextauth",
-        "GOOGLE_CLIENT_SECRET": "bff.google",
-        "RECAPTCHA_SECRET": "bff.recaptcha",
-        "INTERNAL_BFF_SHARED_SECRET": "bff.shared",
+        "bff.nextauth": "NEXTAUTH_SECRET",
+        "bff.google": "GOOGLE_CLIENT_SECRET",
+        "bff.recaptcha": "RECAPTCHA_SECRET",
+        "bff.shared": "INTERNAL_BFF_SHARED_SECRET",
     },
     CMS: {
-        "DATABASE_PASSWORD": "postgres.cms",
-        "APP_KEYS": "cms.app",
-        "API_TOKEN_SALT": "cms.api",
-        "ADMIN_JWT_SECRET": "cms.admin",
-        "TRANSFER_TOKEN_SALT": "cms.transfer",
-        "JWT_SECRET": "cms.jwt",
-        "ENCRYPTION_KEY": "cms.encryption",
+        "postgres.cms": "DATABASE_PASSWORD",
+        "cms.app": "APP_KEYS",
+        "cms.api": "API_TOKEN_SALT",
+        "cms.admin": "ADMIN_JWT_SECRET",
+        "cms.transfer": "TRANSFER_TOKEN_SALT",
+        "cms.jwt": "JWT_SECRET",
+        "cms.encryption": "ENCRYPTION_KEY",
     },
     "Data/postgres/.env.example": {
-        "POSTGRES_PASSWORD": "postgres.admin",
-        "ESCALA_DB_PASSWORD": "postgres.backend",
-        "STRAPI_DB_PASSWORD": "postgres.cms",
+        "postgres.admin": "POSTGRES_PASSWORD",
+        "postgres.backend": "ESCALA_DB_PASSWORD",
+        "postgres.cms": "STRAPI_DB_PASSWORD",
     },
     COMPOSE: {
-        "POSTGRES_ADMIN_PASSWORD": "postgres.admin",
-        "ESCALA_DB_PASSWORD": "postgres.backend",
-        "STRAPI_DB_PASSWORD": "postgres.cms",
-        "REDIS_PASSWORD": "redis.password",
-        "BACKEND_JWT_SECRET": "backend.jwt",
-        "INTERNAL_BFF_SHARED_SECRET": "bff.shared",
-        "STRAPI_APP_KEYS": "cms.app",
-        "STRAPI_API_TOKEN_SALT": "cms.api",
-        "STRAPI_ADMIN_JWT_SECRET": "cms.admin",
-        "STRAPI_TRANSFER_TOKEN_SALT": "cms.transfer",
-        "STRAPI_JWT_SECRET": "cms.jwt",
-        "STRAPI_ENCRYPTION_KEY": "cms.encryption",
-        "NEXTAUTH_SECRET": "bff.nextauth",
+        "postgres.admin": "POSTGRES_ADMIN_PASSWORD",
+        "postgres.backend": "ESCALA_DB_PASSWORD",
+        "postgres.cms": "STRAPI_DB_PASSWORD",
+        "redis.password": "REDIS_PASSWORD",
+        "backend.jwt": "BACKEND_JWT_SECRET",
+        "bff.shared": "INTERNAL_BFF_SHARED_SECRET",
+        "cms.app": "STRAPI_APP_KEYS",
+        "cms.api": "STRAPI_API_TOKEN_SALT",
+        "cms.admin": "STRAPI_ADMIN_JWT_SECRET",
+        "cms.transfer": "STRAPI_TRANSFER_TOKEN_SALT",
+        "cms.jwt": "STRAPI_JWT_SECRET",
+        "cms.encryption": "STRAPI_ENCRYPTION_KEY",
+        "bff.nextauth": "NEXTAUTH_SECRET",
     },
 }
 SENSITIVE_NAME = re.compile(r"(?:^|_)(?:PASS|PASSWORD|SECRET|TOKEN|SALT|KEYS?)$")
@@ -84,13 +84,13 @@ def verify(root):
             name = name.strip()
             if not separator or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name) or name in names:
                 raise ValueError
-            if SENSITIVE_NAME.search(name.upper()) and name not in bindings:
+            if SENSITIVE_NAME.search(name.upper()) and name not in bindings.values():
                 if name != "NEXT_PUBLIC_RECAPTCHA_SITE_KEY":
                     raise ValueError
             names.add(name)
-        if not names.issuperset(bindings):
+        if not names.issuperset(bindings.values()):
             raise ValueError
-        required.update(bindings.values())
+        required.update(bindings)
 
     inventory = json.loads(read_public(root, INVENTORY), object_pairs_hook=unique_object)
     if not isinstance(inventory, dict) or inventory.keys() != required:

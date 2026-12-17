@@ -128,3 +128,7 @@ Gate: **preparação PASS; implementação PENDING**. US1 do scanner pode ser re
 - PROV-018, decisão humana nesta conversa (síntese e escopo). “Sim, aprovo a reformulação da US2 da #106 para verificação defensiva de configuração e inventário de rotação, sem tentativas de autenticação. Atualize o FR-006, ajuste o PR #135 e execute os testes, preservando as alterações da #136.” H1 específico para substituir a implementação. Substitui PROV-010/011 e o mapeamento AB-003 de novembro. H2 da nova entrega ainda pendente.
 - PROV-019, respostas humanas anteriores nesta conversa (implicações, AB-001). “Relatar o incidente sobre segredo real, criar uma issue para correção” e “Ficar bloqueado ate a remdeiação, a issue aberta tem que ser filha”. Bloquear a entrega afetada até remediação. A falha de configuração, sozinha, não confirma incidente.
 - A validação de modelos públicos, o formato do inventário e os códigos de saída são escolhas técnicas documentadas no [contrato](contracts/local-validation.md). Nenhuma rotação ou evidência operacional foi presumida.
+
+### PROV-020 · H3 em 17/12/2026
+
+Após apresentação de SHA, regra, caminho, seis linhas e três IDs, o responsável respondeu “Aprovo as seis exceções exatas”. Aplicável somente a c77af3f84c508824f4921c7911aaeb42d81e8aeb, scripts/security/check_rotation.py, escala-secret-assignment, linhas 23, 33, 35, 52, 54 e 55. Os literais são nomes de itens do inventário, sem valor de autenticação. Qualquer reintrodução continua sujeita ao scanner. Não abrange SCA, merge ou liberação de entrega.

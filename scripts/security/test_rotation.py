@@ -23,8 +23,8 @@ class RotationTest(unittest.TestCase):
         for template, bindings in check.TEMPLATES.items():
             path = self.root / template
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("".join(f"{key}=SYNTHETIC_MARKER\n" for key in bindings))
-            self.items.update(dict.fromkeys(bindings.values(), "PENDING"))
+            path.write_text("".join(f"{key}=SYNTHETIC_MARKER\n" for key in bindings.values()))
+            self.items.update(dict.fromkeys(bindings, "PENDING"))
         self.save()
 
     def save(self):
