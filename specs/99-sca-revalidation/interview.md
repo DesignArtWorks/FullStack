@@ -35,3 +35,5 @@ Atualizar major à força pode quebrar sessões do CMS. Advisory retirado não j
 
 ## Retomada de 18/12/2026 — cross-spawn
 O mantenedor pediu nesta conversa corrigir cross-spawn do frontend a partir de develop, com Node 26 e pnpm, sem tocar na #136 ou no Draft #138. Retoma o patch compatível autorizado em P01. A [CI do PR #138](https://github.com/DesignArtWorks/FullStack/actions/runs/50393302931/job/155476658063) mostrou três ocorrências em 7.0.6. H1 limitado à correção e validação. H2 antes de publicar.
+
+H2 de T-CS01. Após revisar o diff, o comparativo do Trivy e os resultados locais de 19f641a e 9c45fba, o mantenedor autorizou nesta conversa publicar a branch, abrir novo PR em Draft para develop e acompanhar a CI. Preservar #136 e #138. Nenhum merge ou aceite de risco autorizado.
