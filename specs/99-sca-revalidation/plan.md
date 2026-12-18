@@ -58,4 +58,4 @@ FR-001/002/003. Atualizar a resolução transitiva do ESLint no pnpm-lock.yaml d
 CON-01/02 sem mudança de arquitetura. CON-03 validar a suíte de identidade. CON-04/06/07 N/A sem regras, contratos ou UX novos. CON-05 dados sintéticos. CON-08 aguarda testes e SCA. CON-09 branch isolada e revisão pendente.
 
 ### Revisão local T-CS01
-CON-01/02 preservados no diff. CON-03/05 testes E2E de identidade, BFF e isolamento aprovados. CON-04/06/07 N/A conforme escopo inicial. CON-08 evidências em tasks.md, risco residual no Next.js. CON-09 revisão H2 e CI pendentes. Sem integração.
+CON-01/02 preservados no diff. CON-03/05 testes E2E de identidade, BFF e isolamento aprovados. CON-04/06/07 N/A conforme escopo inicial. CON-08 evidências em tasks.md, risco residual no Next.js. CON-09 H2 aprovado para Draft após revisão de T-CS01. CI pendente. Sem integração.
