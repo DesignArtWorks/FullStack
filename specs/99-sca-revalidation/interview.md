@@ -32,3 +32,6 @@ Atualizar major à força pode quebrar sessões do CMS. Advisory retirado não j
 - Wemerson: ambiente alvo e ponto externo de verificação da #109 ainda não identificados.
 - H2: revisar resultado/diff desta fatia antes de integração; nenhum silêncio equivale a aceite.
 - Não há decisão de negócio pendente para consulta de registry/SCA e patch compatível autorizado em P01.
+
+## Retomada de 18/12/2026 — cross-spawn
+O mantenedor pediu nesta conversa corrigir cross-spawn do frontend a partir de develop, com Node 26 e pnpm, sem tocar na #136 ou no Draft #138. Retoma o patch compatível autorizado em P01. A [CI do PR #138](https://github.com/DesignArtWorks/FullStack/actions/runs/50393302931/job/155476658063) mostrou três ocorrências em 7.0.6. H1 limitado à correção e validação. H2 antes de publicar.
