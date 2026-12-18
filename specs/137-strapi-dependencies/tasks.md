@@ -50,4 +50,13 @@ Implementação d3b3e8a3f42832987958ef214cc2a9b04dd95658 no [Draft #138](https:/
 - SC-002 parcial. Trivy 0.74.0 pelo digest e opções da CI sobre Backend/cms-strapi incluindo dev, 0 High/Critical. npm audit retornou 27 moderados, 3 altos e 0 críticos. O Router saiu do relatório. Os altos são zod 3.25.76 sob koa-session (GHSA-mrhx-c7xc-m3w5), koa-session e @strapi/core por propagação. Reconciliar com #134. Sem exceções novas. CI, avaliação do peer e pendências do npm continuam necessárias para integração.
 - SC-003. SHA-256 do git diff HEAD --binary e inventário de arquivos não rastreados iguais na #136 antes e depois dos testes. Nenhum acesso ao banco de desenvolvimento. T004 e T005 registram execução e evidências, sem declarar Done.
 
-- [ ] T006, FR-005 / SC-005. Validar a adaptação de koa-session nos dois formatos, testes, build e SCA.
+- [x] T006, FR-005 / SC-005. Validar a adaptação de koa-session nos dois formatos, testes, build e SCA.
+
+### T006 · FR-005 / SC-005 · 18/12/2026
+Implementação dfea64cc597cca8b2b30dee4056c4592e38dcd3d sobre df12d8e do #140, branch security/issue-137-koa-session-zod4. P06 permite validação em Draft antes da revisão de integração.
+
+- RED com Zod 4.6.7 sem adaptação. Os dois testes de importação falharam em .args(). GREEN com scripts/patch-koa-session.mjs no postinstall. Node 22.23.5, npm 10.9.9, npm ci, npm ls --all e node --check nos novos arquivos passaram. Sem script de lint no CMS.
+- npm run test:security 16/16 e npm run test:security:integration 5/5 sem skips. PostgreSQL 17 descartável. npm run build aprovado. Em develop e start, Chromium confirmou health 204, admin 200, cadastro e login sintéticos, Content Manager, recarga e Settings sem erros JS. Persiste o redirecionamento registrado em T005.
+- Instalação NODE_ENV=production com npm ci --legacy-peer-deps simulando a camada de dependências dos Dockerfiles. As duas entradas e os dois arquivos de tipos tiveram hashes idênticos após reinstalação e reaplicação do instalador final. Alteração simulada da fonte recusada em cópia temporária. Imagens Docker completas não construídas.
+- npm audit e npm audit --omit=dev reportaram 0 altos, 0 críticos e 28 moderados (exit 1). Saíram Zod e koa-session. O core passou a moderado. Trivy 0.74.0 pelo digest da CI, banco de 18/12/2026, com dev e sem supressões, 0 High/Critical no CMS. Não confundir com resolução de todos os moderados.
+- Manter o alerta de compatibilidade de React Router 7 e a revisão do Next.js. Não usar --ignore-scripts. O SHA-256 protege a transformação contra divergência da fonte. Ao atualizar o fornecedor, revisar FR-005 e remover a adaptação quando possível.

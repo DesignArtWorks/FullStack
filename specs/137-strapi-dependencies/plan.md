@@ -45,3 +45,6 @@ CON-01/02 PASS, somente manifests no produto. CON-03/05 PASS no escopo dos teste
 ## P06 — antes da implementação
 Base autorizada df12d8e do Draft #140. A troca direta quebra a carga de koa-session 7.0.2 em .args(). Adaptar as dez assinaturas no postinstall do npm e recompilar apenas a entrada nos dois formatos com o TypeScript já presente. Copiar o instalador nos três Dockerfiles antes do npm ci. Verificar versão e fonte e remover o patch assim que houver suporte nativo. Reverter em conjunto os manifests, instalador, testes e instruções Docker por PR se necessário, reabrindo o bloqueio do Zod 3.
 CON-01/02 limitados ao CMS. CON-03/05 validar opções e identidade com PostgreSQL e dados sintéticos. CON-04/06/07 N/A, sem regras, contratos ou telas novas. CON-08 exige instalação limpa e SCA. CON-09 apenas Draft para develop, destino da CI, aguardando revisão.
+
+### Revisão antes do Draft de P06
+CON-01/02 escopo do CMS preservado. CON-03/05 testes de identidade e configuração aprovados em ambiente descartável. CON-04/06/07 N/A pelos motivos acima. CON-08 evidências em T006, sem aceite de risco. CON-09 envio em Draft aprovado pelo mantenedor após o ensaio isolado, sem merge. CI e revisão humana de integração pendentes.
