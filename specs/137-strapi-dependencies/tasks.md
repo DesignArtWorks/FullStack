@@ -38,3 +38,5 @@ SC-003: worktree distinto. Os 40 caminhos locais da #136 foram preservados. Edi�
 ## H2 — 17/12/2026
 
 Implementação dd28bc5973330a9b20cea84add73860d3b8db59e em security/issue-137-strapi-dependencies. Após apresentação de 18 testes aprovados, build, cobertura de versões de 24 das 25 ocorrências anteriores e pendência do React Router, o responsável decidiu “Abrir PR em Draft, sem merge”. Autoriza publicação e revisão, sem aceite do risco, integração ou promoção.
+
+- [ ] T005, P05 / FR-004. Validar Router 7 no painel, instalação limpa, testes, build e SCA. Atualizar somente o Draft #138.

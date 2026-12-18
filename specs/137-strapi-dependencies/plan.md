@@ -35,3 +35,6 @@ Dependências transitivas e possíveis migrations internas do Strapi exigem back
 | CON-07 | PASS build e testes de API administrativa. Revisão visual não realizada. |
 | CON-08 | PENDING. Testes locais e inventário registrados. SCA e React Router impedem aceite integral. |
 | CON-09 | PENDING. Sem merge, promoção ou bypass. |
+
+## Segunda fatia P05 — revisão prévia
+CON-01/02 preservados pelo escopo dos manifests do CMS. CON-03/05 exigem testes com banco descartável e identidade sintética. CON-04/06/07 N/A, sem regras, contratos ou novas telas. CON-08/09 pendentes de evidências e CI no Draft. Limitar overrides aos consumidores 5.67.0 do peer ^6.30.3. Retirar os overrides ao atualizar o Strapi para versão com suporte nativo. Reverter os dois manifests juntos por PR em caso de regressão, mantendo o bloqueio de SCA.

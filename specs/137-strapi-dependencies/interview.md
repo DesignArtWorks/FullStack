@@ -17,3 +17,6 @@ Forçar a versão 7 de React Router DOM violaria os peers do painel. Uma compila
 
 ## 5. Pendências
 H1 específico para P03. H2 de revisão do resultado pendente. O responsável deve avaliar separadamente qualquer migração incompatível ou aceite formal. Não há autorização de merge por inferência.
+
+## Retomada de 18/12/2026
+P05. Após o ensaio isolado com 7.18.8, aviso de peer apresentado e pergunta sobre aplicação na #137, o mantenedor solicitou aplicar a correção, executar testes, validar painel, build e SCA com Node 22 e atualizar o PR #138 em Draft. H1 da segunda fatia e publicação em Draft autorizados. Preservar #136. H2 anterior limitado ao Draft. Sem autorização de merge ou aceite de risco.

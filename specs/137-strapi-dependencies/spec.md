@@ -10,4 +10,7 @@ Origem no [dossiê](interview.md) e na #99. O mantenedor precisa de um painel ed
 | RN-137-003, P01/P04 | FR-003 Preservar a #136 e contratos do CMS | SC-003 Nenhum arquivo do checkout original alterado, sem supressões nem mudança de autorização |
 
 ## Limites e DoR
-Mudança de dependências do CMS global. Sem alteração de schema planejada, contrato BFF/REST, tenant, identidade de usuários finais ou geração de escalas. Strapi permanece editorial. Incompatibilidade de peers, falha de testes ou alerta relevante pendente impedem integração. A compatibilidade de React Router fora dos peers não integra o H1. O escopo de atualização está pronto para a primeira fatia. A aprovação de release continua separada.
+Mudança de dependências do CMS global. Sem alteração de schema planejada, contrato BFF/REST, tenant, identidade de usuários finais ou geração de escalas. Strapi permanece editorial. Incompatibilidade de peers, falha de testes ou alerta relevante pendente impedem integração. O primeiro H1 excluía a migração do Router. P05 autoriza avaliá-la em Draft. O escopo de atualização está pronto para a primeira fatia. A aprovação de release continua separada.
+
+## US2 — Navegação do painel (P05)
+RN-137-004 → FR-004. Usar React Router DOM 7.18.8 sem alterar o Strapi 5.67.0. SC-004 exige uma única resolução do Router, inicialização em develop e produção, navegação e recarga no painel com dados sintéticos. Documentar o peer divergente e manter SC-002 obrigatório.
