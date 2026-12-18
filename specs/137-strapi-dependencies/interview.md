@@ -20,3 +20,6 @@ H1 específico para P03. H2 de revisão do resultado pendente. O responsável de
 
 ## Retomada de 18/12/2026
 P05. Após o ensaio isolado com 7.18.8, aviso de peer apresentado e pergunta sobre aplicação na #137, o mantenedor solicitou aplicar a correção, executar testes, validar painel, build e SCA com Node 22 e atualizar o PR #138 em Draft. H1 da segunda fatia e publicação em Draft autorizados. Preservar #136. H2 anterior limitado ao Draft. Sem autorização de merge ou aceite de risco.
+
+## P06 — adaptação do koa-session
+Após a demonstração da falha da troca direta por Zod 4 e do ensaio com as dez funções adaptadas, o mantenedor aprovou nesta conversa versionar a correção com Zod 4.6.7 sobre o PR #140, testar com Node 22, executar SCA e publicar em Draft. H1 e publicação restritos a esse escopo. Sem merge, alteração da #136 ou aceite de risco.

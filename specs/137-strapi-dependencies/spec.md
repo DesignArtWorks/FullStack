@@ -14,3 +14,6 @@ Mudança de dependências do CMS global. Sem alteração de schema planejada, co
 
 ## US2 — Navegação do painel (P05)
 RN-137-004 → FR-004. Usar React Router DOM 7.18.8 sem alterar o Strapi 5.67.0. SC-004 exige uma única resolução do Router, inicialização em develop e produção, navegação e recarga no painel com dados sintéticos. Documentar o peer divergente e manter SC-002 obrigatório.
+
+## US3 — Compatibilidade de sessão (P06)
+RN-137-005 → FR-005. O CMS deve usar Zod 4.6.7 também na validação das opções de koa-session, sem desabilitar a validação, alterar cookies, identidade ou contratos. SC-005 exige instalação limpa reproduzível, falha explícita com fonte incompatível, entradas CommonJS e ESM funcionais, testes de configuração e integração, build, painel e SCA. Sem nova supressão.

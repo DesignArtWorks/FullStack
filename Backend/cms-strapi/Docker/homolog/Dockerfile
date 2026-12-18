@@ -19,6 +19,7 @@ ENV NODE_ENV=${NODE_ENV}
 
 WORKDIR /opt/
 COPY package.json package-lock.json ./
+COPY scripts/patch-koa-session.mjs ./scripts/
 RUN npm install -g node-gyp \
     && npm ci --legacy-peer-deps \
     && npm cache clean --force
