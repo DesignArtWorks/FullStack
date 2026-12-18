@@ -18,3 +18,13 @@ Não há commit/PR desta fatia ainda. #106 e #109 não são concluídas por esta
 - Runtime/testes de aplicação/lint/build/Docker health: N/A para esta fatia sem alteração de aplicação, manifests ou locks; continuam obrigatórios no gate global #99 e no CI do PR.
 - `.gitignore` recebeu alteração concorrente para ignorar um env local; preservada e excluída da entrega. Nenhum conteúdo do env foi lido ou publicado.
 - H2 e decisões #106/#109 aguardam resposta humana. Não executar fase dependente por silêncio.
+
+- [x] T-CS01 — FR-001/002/003. Resolver cross-spawn 7.x, validar lock congelado, E2E, lint, typecheck, build e SCA.
+
+## T-CS01 — 18/12/2026, implementação 19f641a676c72c522a6ef66d877ccf76d07df402
+
+- FR-001. Os dois logs enviados pelo mantenedor e a [CI do Draft #138](https://github.com/DesignArtWorks/FullStack/actions/runs/50393302931/job/155476658063) apontam CVE-2026-137197, CVE-2026-137198 e CVE-2026-137199 em cross-spawn 7.0.6 no pnpm-lock.yaml da aplicação principal. Os avisos de hash do SBOM Java não causaram a saída 1.
+- FR-002. Node 26.13.1 e pnpm 10.33.3 em Frontend/web-app3/escala. pnpm update cross-spawn --depth 5 --lockfile-only --ignore-scripts mudou quatro linhas. pnpm install --frozen-lockfile aprovado. pnpm why cross-spawn mostrou apenas 7.1.2 via eslint 9.39.4. Sem override ou mudança no manifesto.
+- FR-003. pnpm run lint (0 erros, 77 avisos), pnpm run typecheck e git diff --check passaram. O alerta do Next.js 16.4.1 interrompeu o primeiro build e o primeiro servidor da suíte E2E. Repetição sem desativar verificações passou em pnpm run build (55 páginas) e pnpm run test:e2e:ci (12/12 Chromium). O alerta persiste e pode interromper execuções limpas. pnpm audit retornou 19 moderados, 0 altos/críticos. Avaliar o patch do Next separadamente.
+- Trivy 0.74.0 fixado pela CI, DB atualizada 2026-12-18T19:11:35Z. Mesmo banco para os dois locks com dev e sem supressões. Antes 1 crítico e 2 altos (exit 1), depois zero (exit 0). Diretório completo do frontend com a política da CI também zero. Sem revalidação global do monorepo nesta fatia.
+- H2 aprovado para publicação em Draft e acompanhamento da CI, sem merge. O PR #138 continua em Draft no SHA 6d88876. A correção só alcança esse PR após integrar e atualizar a base.
