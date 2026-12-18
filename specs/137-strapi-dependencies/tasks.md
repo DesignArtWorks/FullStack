@@ -5,7 +5,7 @@
 - [x] T001, FR-003. Atualizar origin e isolar checkout em f3426c2. Hash inicial do diff local da #136 2353cd7a4b1ca09ba3df072e182b11581de6ca9492a2e040ab2486228fb2cded.
 - [x] T002, FR-002. Base RED da #99 no PR #135 com 23 High e 2 Critical. Conferir metadata npm e H1 P03.
 - [x] T003, FR-001. Atualizar o par de manifests, conferir resolução, testes e build.
-- [ ] T004, FR-002/003. Registrar riscos, SCA e comparação da #136. H2 após primeira fatia, sem inferir aprovação, merge ou deploy.
+- [x] T004, FR-002/003. Registrar riscos, SCA e comparação da #136. H2 após primeira fatia, sem inferir aprovação, merge ou deploy.
 
 ## Evidências locais de 17/12/2026
 
@@ -39,4 +39,13 @@ SC-003: worktree distinto. Os 40 caminhos locais da #136 foram preservados. Edi�
 
 Implementação dd28bc5973330a9b20cea84add73860d3b8db59e em security/issue-137-strapi-dependencies. Após apresentação de 18 testes aprovados, build, cobertura de versões de 24 das 25 ocorrências anteriores e pendência do React Router, o responsável decidiu “Abrir PR em Draft, sem merge”. Autoriza publicação e revisão, sem aceite do risco, integração ou promoção.
 
-- [ ] T005, P05 / FR-004. Validar Router 7 no painel, instalação limpa, testes, build e SCA. Atualizar somente o Draft #138.
+- [x] T005, P05 / FR-004. Validar Router 7 no painel, instalação limpa, testes, build e SCA. Atualizar somente o Draft #138.
+
+## Evidências de 18/12/2026 — T005, FR-004, P05
+
+Implementação d3b3e8a3f42832987958ef214cc2a9b04dd95658 no [Draft #138](https://github.com/DesignArtWorks/FullStack/pull/138).
+
+- SC-001. Node 22.23.5, npm 10.9.9, npm ci (1477 pacotes), npm ls --all, npm run test:security (13/13), npm run test:security:integration (5/5), zero skips, npm run build e git diff --check aprovados. Sem script de lint no CMS. O build avisa que o Strapi exige Router DOM 6. Os 11 overrides de peer valem somente para consumidores Strapi 5.67.0 e usam a versão direta.
+- SC-004. SBOM CycloneDX do lockfile com uma ocorrência de cada pacote react-router e react-router-dom, ambos 7.18.8. Teste local de navegador Chromium em npm run develop e npm run start com PostgreSQL 17 descartável. Health 204, admin 200, primeiro administrador sintético, login em novo contexto, Content Manager, recarga de rota interna, Settings, API Tokens e Voltar para Overview. Sem erros JS. O primeiro teste esperava sair das configurações com Voltar. O redirecionamento de /admin/settings para application-infos pode manter a visão geral. Reproduzido também em f3cecc1 com Router 6.30.6 em develop. Retorno pelo menu validado. A amostra não cobre todos os plugins ou suporte do fornecedor.
+- SC-002 parcial. Trivy 0.74.0 pelo digest e opções da CI sobre Backend/cms-strapi incluindo dev, 0 High/Critical. npm audit retornou 27 moderados, 3 altos e 0 críticos. O Router saiu do relatório. Os altos são zod 3.25.76 sob koa-session (GHSA-mrhx-c7xc-m3w5), koa-session e @strapi/core por propagação. Reconciliar com #134. Sem exceções novas. CI, avaliação do peer e pendências do npm continuam necessárias para integração.
+- SC-003. SHA-256 do git diff HEAD --binary e inventário de arquivos não rastreados iguais na #136 antes e depois dos testes. Nenhum acesso ao banco de desenvolvimento. T004 e T005 registram execução e evidências, sem declarar Done.

@@ -38,3 +38,6 @@ Dependências transitivas e possíveis migrations internas do Strapi exigem back
 
 ## Segunda fatia P05 — revisão prévia
 CON-01/02 preservados pelo escopo dos manifests do CMS. CON-03/05 exigem testes com banco descartável e identidade sintética. CON-04/06/07 N/A, sem regras, contratos ou novas telas. CON-08/09 pendentes de evidências e CI no Draft. Limitar overrides aos consumidores 5.67.0 do peer ^6.30.3. Retirar os overrides ao atualizar o Strapi para versão com suporte nativo. Reverter os dois manifests juntos por PR em caso de regressão, mantendo o bloqueio de SCA.
+
+## Revisão antes de atualizar o Draft #138
+CON-01/02 PASS, somente manifests no produto. CON-03/05 PASS no escopo dos testes de identidade e dados sintéticos. Conferir backup e schema antes de qualquer promoção. CON-04/06/07 N/A pelos motivos acima. CON-08 parcial, ver T005 para divergência do npm e peer sem suporte. CON-09 pendente de CI e revisão, sem integração.
