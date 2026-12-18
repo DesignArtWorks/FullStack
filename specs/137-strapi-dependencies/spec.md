@@ -1,0 +1,19 @@
+# #137 — Dependências do CMS
+
+Origem no [dossiê](interview.md) e na #99. O mantenedor precisa de um painel editorial funcional e de evidência de SCA para o PR #135.
+
+## US1 — Atualização compatível
+| Regra | Requisito | Critério de sucesso |
+|---|---|---|
+| RN-137-001, P01/P03 | FR-001 Alinhar Strapi, cloud e users-permissions em 5.67.0 com Node 22 sem downgrade forçado | SC-001 Instalação limpa reproduzível, árvore consistente, build e testes de identidade/editorial com banco descartável |
+| RN-137-002, P01/P02 | FR-002 Confrontar o lockfile com as seis famílias reportadas e preservar o gate SCA | SC-002 Evidência por família e CI sem High/Critical não aceitos. Pendência mantém bloqueio |
+| RN-137-003, P01/P04 | FR-003 Preservar a #136 e contratos do CMS | SC-003 Nenhum arquivo do checkout original alterado, sem supressões nem mudança de autorização |
+
+## Limites e DoR
+Mudança de dependências do CMS global. Sem alteração de schema planejada, contrato BFF/REST, tenant, identidade de usuários finais ou geração de escalas. Strapi permanece editorial. Incompatibilidade de peers, falha de testes ou alerta relevante pendente impedem integração. O primeiro H1 excluía a migração do Router. P05 autoriza avaliá-la em Draft. O escopo de atualização está pronto para a primeira fatia. A aprovação de release continua separada.
+
+## US2 — Navegação do painel (P05)
+RN-137-004 → FR-004. Usar React Router DOM 7.18.8 sem alterar o Strapi 5.67.0. SC-004 exige uma única resolução do Router, inicialização em develop e produção, navegação e recarga no painel com dados sintéticos. Documentar o peer divergente e manter SC-002 obrigatório.
+
+## US3 — Compatibilidade de sessão (P06)
+RN-137-005 → FR-005. O CMS deve usar Zod 4.6.7 também na validação das opções de koa-session, sem desabilitar a validação, alterar cookies, identidade ou contratos. SC-005 exige instalação limpa reproduzível, falha explícita com fonte incompatível, entradas CommonJS e ESM funcionais, testes de configuração e integração, build, painel e SCA. Sem nova supressão.

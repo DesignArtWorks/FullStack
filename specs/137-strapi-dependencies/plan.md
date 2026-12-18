@@ -1,0 +1,50 @@
+# Plano #137
+
+[H1 e fontes](interview.md). Worktree isolado security/issue-137-strapi-dependencies em origin/develop f3426c2765777cf12450cc0c6909c3d3fa170647. H2 depois dos testes e evidências, antes da integração.
+
+## Desenho e arquivos
+Atualizar somente Backend/cms-strapi/package.json e package-lock.json no runtime. Concentrar evidências neste diretório. Usar npm 10 e Node 22.23.5. Subir o piso do Node para 22.20 devido a undici 8.13 (>=22.19) e ao binário opcional de LZMA Linux x64 (^22.20). Remover pins antigos que substituíam versões fornecidas pelo Strapi. Restringir overrides por major e atualizar cross-spawn no lockfile. Validar contra os testes existentes em tests/ e tests/integration/. Sem novo SDK, plugin ou serviço permanente.
+
+## Constitution Check pré-tarefas
+
+| ID | Aplicação e evidência |
+|---|---|
+| CON-01 | PASS. CMS editorial permanece fora de UI → BFF → Spring → PostgreSQL operacional. |
+| CON-02 | PASS. Sem mudança no domínio ou na dívida de modularização. |
+| CON-03 | PENDING. Verificar isolamento de identidade #103 e admin editorial com dados sintéticos. |
+| CON-04 | N/A. Nenhuma regra de escala ou cobrança. |
+| CON-05 | PENDING. Banco descartável sem dados reais. Validar migrações em cópia antes de promover. |
+| CON-06 | PASS desenho. Sem novos endpoints ou comunicação. Verificar leitura e publicação existentes. |
+| CON-07 | PENDING. Validar build e acesso administrativo. Sem redesign. |
+| CON-08 | PENDING. Rastreabilidade no ledger e SCA da revisão. |
+| CON-09 | PASS isolamento inicial. H2, checks e integração pendentes. |
+
+## Risco e rollback
+Dependências transitivas e possíveis migrations internas do Strapi exigem backup e ensaio em homolog antes de qualquer promoção. Em regressão, reverter o par manifest/lock por PR, validar compatibilidade do schema e restaurar snapshot apenas com autorização operacional. Manter bloqueio se riscos retornarem. Não remover controles de CI nem alterar a #136.
+
+## Constitution Check após testes locais, antes de PR
+
+| ID | Evidência |
+|---|---|
+| CON-01 | PASS. Só manifests do CMS e documentação da #137. |
+| CON-02 | PASS. Dependências do fornecedor sem novos módulos da aplicação. |
+| CON-03 | PASS nos testes de identidade #103, sem alteração de autorização. |
+| CON-04 | N/A. Nenhuma regra de escala. |
+| CON-05 | PASS local com banco efêmero. Ensaio com dados representativos ainda necessário antes de produção. |
+| CON-06 | PASS nos casos HTTP existentes, sem mudança de contrato planejada. |
+| CON-07 | PASS build e testes de API administrativa. Revisão visual não realizada. |
+| CON-08 | PENDING. Testes locais e inventário registrados. SCA e React Router impedem aceite integral. |
+| CON-09 | PENDING. Sem merge, promoção ou bypass. |
+
+## Segunda fatia P05 — revisão prévia
+CON-01/02 preservados pelo escopo dos manifests do CMS. CON-03/05 exigem testes com banco descartável e identidade sintética. CON-04/06/07 N/A, sem regras, contratos ou novas telas. CON-08/09 pendentes de evidências e CI no Draft. Limitar overrides aos consumidores 5.67.0 do peer ^6.30.3. Retirar os overrides ao atualizar o Strapi para versão com suporte nativo. Reverter os dois manifests juntos por PR em caso de regressão, mantendo o bloqueio de SCA.
+
+## Revisão antes de atualizar o Draft #138
+CON-01/02 PASS, somente manifests no produto. CON-03/05 PASS no escopo dos testes de identidade e dados sintéticos. Conferir backup e schema antes de qualquer promoção. CON-04/06/07 N/A pelos motivos acima. CON-08 parcial, ver T005 para divergência do npm e peer sem suporte. CON-09 pendente de CI e revisão, sem integração.
+
+## P06 — antes da implementação
+Base autorizada df12d8e do Draft #140. A troca direta quebra a carga de koa-session 7.0.2 em .args(). Adaptar as dez assinaturas no postinstall do npm e recompilar apenas a entrada nos dois formatos com o TypeScript já presente. Copiar o instalador nos três Dockerfiles antes do npm ci. Verificar versão e fonte e remover o patch assim que houver suporte nativo. Reverter em conjunto os manifests, instalador, testes e instruções Docker por PR se necessário, reabrindo o bloqueio do Zod 3.
+CON-01/02 limitados ao CMS. CON-03/05 validar opções e identidade com PostgreSQL e dados sintéticos. CON-04/06/07 N/A, sem regras, contratos ou telas novas. CON-08 exige instalação limpa e SCA. CON-09 apenas Draft para develop, destino da CI, aguardando revisão.
+
+### Revisão antes do Draft de P06
+CON-01/02 escopo do CMS preservado. CON-03/05 testes de identidade e configuração aprovados em ambiente descartável. CON-04/06/07 N/A pelos motivos acima. CON-08 evidências em T006, sem aceite de risco. CON-09 envio em Draft aprovado pelo mantenedor após o ensaio isolado, sem merge. CI e revisão humana de integração pendentes.
