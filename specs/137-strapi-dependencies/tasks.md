@@ -60,3 +60,36 @@ Implementação dfea64cc597cca8b2b30dee4056c4592e38dcd3d sobre df12d8e do #140, 
 - Instalação NODE_ENV=production com npm ci --legacy-peer-deps simulando a camada de dependências dos Dockerfiles. As duas entradas e os dois arquivos de tipos tiveram hashes idênticos após reinstalação e reaplicação do instalador final. Alteração simulada da fonte recusada em cópia temporária. Imagens Docker completas não construídas.
 - npm audit e npm audit --omit=dev reportaram 0 altos, 0 críticos e 28 moderados (exit 1). Saíram Zod e koa-session. O core passou a moderado. Trivy 0.74.0 pelo digest da CI, banco de 18/12/2026, com dev e sem supressões, 0 High/Critical no CMS. Não confundir com resolução de todos os moderados.
 - Manter o alerta de compatibilidade de React Router 7 e a revisão do Next.js. Não usar --ignore-scripts. O SHA-256 protege a transformação contra divergência da fonte. Ao atualizar o fornecedor, revisar FR-005 e remover a adaptação quando possível.
+
+- [x] T007, P07. Comparar os moderados de T006 com a árvore corrigida, validar SC-001 a SC-005 e registrar limites.
+
+### T007 · P07 · validação de 18 e 19/12/2026
+
+Patch d79b06c857ca9f2687af693c497c78b26a5e3f16 em security/issue-137-koa-session-zod4 sobre 14d8b5c do [PR #141](https://github.com/DesignArtWorks/FullStack/pull/141). Apenas package-lock.json no CMS. Nenhum override novo, downgrade, --force ou alteração no postinstall de T006.
+
+| Pacote | Antes | Depois |
+|---|---|---|
+| ajv sob fork-ts-checker-webpack-plugin | 6.12.6 | 6.15.0 |
+| fast-uri | 3.1.7 | 3.1.9 |
+| postcss-selector-parser | 7.1.0 | 7.2.1 |
+| semver sob normalize-package-data | 5.7.2 | 5.7.3 |
+| terser | 5.51.2 | 5.51.4 |
+| yaml | 1.10.2 | 1.10.3 |
+
+O npm audit fix em cópia falhou ao resolver $react-router-dom. Usado npm update direcionado com --package-lock-only na cópia. O npm manteve terser. Recalculada apenas essa entrada transitiva com npm install --package-lock-only após retirar sua resolução anterior na cópia. cssesc saiu da árvore por mudança nas dependências do parser. Instalação e testes finais com scripts habilitados.
+
+- Node 22.23.5 e npm 10.9.9. npm ci e npm ls --all aprovados. npm run test:security 16/16 e npm run test:security:integration 5/5, sem skips. npm run build aprovado, mantendo o aviso de peer do React Router 7.18.8. Não há script de lint do CMS.
+- Painel em start e develop com Chromium, contas sintéticas e bancos PostgreSQL 17 descartáveis. Health 204, admin 200, login, Content Manager, recarga, Settings e Voltar entre subpáginas. Nenhum erro JS. Permanece o redirecionamento da visão geral documentado em T005.
+- npm audit e npm audit --omit=dev com 28 → 22 pacotes moderados, ambos com exit 1. Zero altos ou críticos. As URLs distintas dos avisos caíram de 18 para 7. Os 22 pacotes incluem 19 que herdam os avisos. Repetição de 19/12 com os mesmos resultados finais.
+
+#### Limites das correções compatíveis
+
+| Família | Origem e limite |
+|---|---|
+| css-what 6.2.2 | html-webpack-plugin → pretty-error → renderkid → css-select 4.3.0 aceita ^6.0.1. Correção em 8.1.0. |
+| glob 13.0.7 e 7.2.3 | @strapi/core fixa 13.0.7, @strapi/admin usa rimraf 6.1.3 e react-query → broadcast-channel → rimraf 3.0.2 traz a série 7. Correção em 14.0.6. |
+| minimatch 10.2.5 | glob 13 aceita ^10.2.2. Para cobrir os dois avisos é necessário pelo menos 11.0.8 na próxima série. |
+
+Aguardar versões compatíveis dos consumidores ou tratar as mudanças de major separadamente. Sem aceite de risco. A indicação de retorno do Strapi a 5.40.0 pelo npm não foi aplicada.
+
+Trivy 0.74.0 por digest da CI, incluindo dev e sem exceções. Mesma base de 19/12/2026 13h11 UTC nos dois locks. 16 → 8 ocorrências médias e zero altas ou críticas. Uma ocorrência de glob é contada em duas versões. O gate local High/Critical também passou em 18/12.

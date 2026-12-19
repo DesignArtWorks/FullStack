@@ -23,3 +23,6 @@ P05. Após o ensaio isolado com 7.18.8, aviso de peer apresentado e pergunta sob
 
 ## P06 — adaptação do koa-session
 Após a demonstração da falha da troca direta por Zod 4 e do ensaio com as dez funções adaptadas, o mantenedor aprovou nesta conversa versionar a correção com Zod 4.6.7 sobre o PR #140, testar com Node 22, executar SCA e publicar em Draft. H1 e publicação restritos a esse escopo. Sem merge, alteração da #136 ou aceite de risco.
+
+## P07 — moderados do PR #141
+Após o resultado de T006 o mantenedor pediu, nesta conversa, analisar 28 moderados, corrigir versões compatíveis na branch do #141 e validar testes, build e SCA com Node 22. Preservar #136. Sem --force, mudança de major, novo override ou autorização de integração.

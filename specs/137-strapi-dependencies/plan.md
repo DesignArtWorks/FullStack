@@ -48,3 +48,10 @@ CON-01/02 limitados ao CMS. CON-03/05 validar opções e identidade com PostgreS
 
 ### Revisão antes do Draft de P06
 CON-01/02 escopo do CMS preservado. CON-03/05 testes de identidade e configuração aprovados em ambiente descartável. CON-04/06/07 N/A pelos motivos acima. CON-08 evidências em T006, sem aceite de risco. CON-09 envio em Draft aprovado pelo mantenedor após o ensaio isolado, sem merge. CI e revisão humana de integração pendentes.
+
+## P07 — antes do patch
+Retomada em 14d8b5c. T007 / FR-001 a FR-005. H1 para atualizações compatíveis no lock do CMS. Comparar audit completo e produção, dependências efetivas, testes e build. H2 após evidências, antes de publicar a revisão. Reverter somente o lock desta etapa por PR se necessário, mantendo o postinstall e repetindo SCA.
+CON-01/02 CMS isolado. CON-03/05 validar a fronteira de identidade com dados sintéticos. CON-04/06/07 N/A sem alteração de regra, contrato ou tela. CON-08 aguardando evidências. CON-09 branch do #141 conforme pedido, sem merge.
+
+### Revisão local de T007
+CON-01/02 preservados no diff. CON-03/05 testes de identidade com dados sintéticos aprovados. CON-04/06/07 N/A conforme o escopo. CON-08 comparativo e limites registrados em tasks.md. CON-09 H2 e CI da nova revisão pendentes. Sem integração.
