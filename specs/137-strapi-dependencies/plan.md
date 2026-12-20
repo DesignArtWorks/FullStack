@@ -55,3 +55,13 @@ CON-01/02 CMS isolado. CON-03/05 validar a fronteira de identidade com dados sin
 
 ### Revisão local de T007
 CON-01/02 preservados no diff. CON-03/05 testes de identidade com dados sintéticos aprovados. CON-04/06/07 N/A conforme o escopo. CON-08 comparativo e limites registrados em tasks.md. CON-09 H2 e CI da nova revisão pendentes. Sem integração.
+
+## P08 — antes da alteração
+
+Base local e remota 026fa87 no PR #141. H1 em interview.md. T008 cobre FR-006 e SC-006. Restringir css-what a css-select, glob a @strapi/core e rimraf 6, broadcast-channel a react-query. Deixar glob resolver minimatch. Validar instalação limpa, integração com PostgreSQL descartável, consumidores, build, painel e SCA. Comparar com T007.
+
+CON-01/02 PASS no desenho restrito ao CMS. CON-03/05 PENDING até validar identidade com dados sintéticos. CON-04/06/07 N/A por ausência de mudanças em regras, contratos ou interface. CON-08 PENDING até validações. CON-09 PENDING até revisão H2 e CI da revisão. Em caso de regressão, reverter o par manifesto e lock de T008 por PR e repetir os gates, considerando o retorno dos alertas de T007.
+
+### Revisão local de T008
+
+CON-01/02 PASS pelo diff restrito ao CMS e à especificação. CON-03/05 PASS nos testes de identidade com dados sintéticos. CON-04/06/07 N/A pelos motivos acima. CON-08 PASS local no escopo de SC-006 conforme [evidências](tasks.md). CON-09 PENDING para H2, publicação e CI. Nenhum aceite de risco ou autorização de merge.

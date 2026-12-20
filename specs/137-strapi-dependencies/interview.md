@@ -26,3 +26,7 @@ Após a demonstração da falha da troca direta por Zod 4 e do ensaio com as dez
 
 ## P07 — moderados do PR #141
 Após o resultado de T006 o mantenedor pediu, nesta conversa, analisar 28 moderados, corrigir versões compatíveis na branch do #141 e validar testes, build e SCA com Node 22. Preservar #136. Sem --force, mudança de major, novo override ou autorização de integração.
+
+## P08 — dependências transitivas do PR #141
+
+Em 19/12/2026, após o ensaio isolado, o mantenedor aprovou nesta conversa aplicar os quatro overrides testados, repetir testes, build e SCA com Node 22 e documentar antes da publicação. H1 limitado a essa combinação. Preservar #136. H2 antes de publicar. Sem merge.

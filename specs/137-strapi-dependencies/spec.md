@@ -17,3 +17,8 @@ RN-137-004 → FR-004. Usar React Router DOM 7.18.8 sem alterar o Strapi 5.67.0.
 
 ## US3 — Compatibilidade de sessão (P06)
 RN-137-005 → FR-005. O CMS deve usar Zod 4.6.7 também na validação das opções de koa-session, sem desabilitar a validação, alterar cookies, identidade ou contratos. SC-005 exige instalação limpa reproduzível, falha explícita com fonte incompatível, entradas CommonJS e ESM funcionais, testes de configuração e integração, build, painel e SCA. Sem nova supressão.
+
+## US4 — Dependências transitivas do CMS (P08)
+
+- RN-137-006 → FR-006 — Resolver os alertas restantes de T007 sem override global de glob nem troca da versão do Strapi. Preservar seletores CSS, busca de arquivos, comunicação do React Query e navegação administrativa.
+- SC-006 — Instalação limpa e árvore válida com Node 22, testes do CMS e build aprovados. Verificar consumidores com dados sintéticos e painel em desenvolvimento e produção local. Confirmar ausência dos alertas de T007 no npm audit e Trivy, sem novas exclusões.

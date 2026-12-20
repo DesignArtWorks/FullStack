@@ -93,3 +93,24 @@ O npm audit fix em cópia falhou ao resolver $react-router-dom. Usado npm update
 Aguardar versões compatíveis dos consumidores ou tratar as mudanças de major separadamente. Sem aceite de risco. A indicação de retorno do Strapi a 5.40.0 pelo npm não foi aplicada.
 
 Trivy 0.74.0 por digest da CI, incluindo dev e sem exceções. Mesma base de 19/12/2026 13h11 UTC nos dois locks. 16 → 8 ocorrências médias e zero altas ou críticas. Uma ocorrência de glob é contada em duas versões. O gate local High/Critical também passou em 18/12.
+
+### T008 · P08 · RN-137-006 → FR-006 → SC-006 · 19/12/2026
+
+- [x] Aplicar e validar localmente o patch aprovado sobre 026fa87. Commit 0c70931f7ed77ba12c101fdf895d928f7ad5b146 em Backend/cms-strapi/package.json e package-lock.json. Strapi 5.67.0 preservado. Nenhuma alteração no checkout da #136 segundo a comparação dos hashes do diff e arquivos não rastreados.
+- [ ] H2, publicação no [PR #141](https://github.com/DesignArtWorks/FullStack/pull/141) e checks do novo SHA. SC-002 permanece pendente na CI. Sem integração ou promoção.
+
+| Consumidor | Decisão e validação local |
+|---|---|
+| css-select 4.3.0 | css-what 8.1.0. Seleção com classe, atributo e pseudo-classe e renderização pelo pretty-error passaram. |
+| @strapi/core 5.67.0 e rimraf 6.1.3 | glob 14.0.9 resolve minimatch 11.0.19 nessas duas cadeias. Busca, correspondência e remoção por padrão passaram em diretórios temporários. Sem substituição global de minimatch. |
+| react-query 3.39.3 | broadcast-channel 7.4.0 remove a cadeia rimraf 3 → glob 7. Dois QueryClients sincronizaram dado sintético. |
+
+O ensaio com glob global falhou ao chamar a API de callback do consumidor legado. O ensaio com broadcast-channel 5.5.1 manteve dois alertas associados a @babel/runtime. Os testes específicos de consumidores e navegador foram ensaios locais avulsos, fora das suítes da CI.
+
+Node 22.23.5 e npm 10.9.9. npm ci e npm ls --all passaram. npm run test:security 16/16 e npm run test:security:integration 5/5 com PostgreSQL 17 descartável e zero skips. tsc --noEmit --incremental false e npm run build passaram. CMS sem script de lint. Sem mudança no Spring Boot.
+
+npm run start e npm run develop responderam 204 em /_health e 200 em /admin. Cadastro sintético, login, Content Manager, recarga e Settings passaram sem erro JS observado. Ao voltar pela segunda vez, o redirecionamento manteve Overview em ambos os modos. Tipos gerados por develop excluídos do patch.
+
+SCA local do CMS comparada com T007. npm audit e npm audit --omit=dev caíram de 22 moderados para zero alertas. Trivy fs 0.74.0 pelo digest da CI, base de 19/12 às 13h11 UTC, com dependências de desenvolvimento, sem exceções e sem node_modules, passou de oito médias para zero médias, altas ou críticas no lock. Sem --force.
+
+Risco residual de incompatibilidade fora dos fluxos validados pelas versões principais impostas. O peer de react-router-dom ^6.30.3 declarado pelo admin continua divergente da série 7 usada. Revalidar os overrides a cada atualização dos consumidores. Rollback no [plano](plan.md).
