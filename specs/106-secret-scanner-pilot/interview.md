@@ -140,3 +140,7 @@ O mantenedor pediu nesta conversa retomar a #106 na develop atualizada, corrigir
 ### PROV-022 · Integração da correção
 
 Na sequência, o mantenedor solicitou integrar a correção da #106 após a atualização da SCA. H2 para publicar e integrar via PR em develop mediante checks e proteções. Mantêm-se #136 isolada, main fora do escopo e o marco de rotação da #99 em aberto.
+
+### PROV-023 · Acompanhamento operacional em 21/12/2026
+
+Wemerson autorizou nesta conversa criar duas filhas da #99, registrar as evidências e atualizar a #106. A #143 acompanha a rotação dos 18 itens. A #144 trata a decisão sobre o CON-09 histórico. A autorização exclui execução de rotações, alteração da constituição e encerramento da #106. A abertura das filhas não constitui aceite de risco.
