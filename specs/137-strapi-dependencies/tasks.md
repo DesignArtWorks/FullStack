@@ -97,7 +97,7 @@ Trivy 0.74.0 por digest da CI, incluindo dev e sem exceções. Mesma base de 19/
 ### T008 · P08 · RN-137-006 → FR-006 → SC-006 · 19/12/2026
 
 - [x] Aplicar e validar localmente o patch aprovado sobre 026fa87. Commit 0c70931f7ed77ba12c101fdf895d928f7ad5b146 em Backend/cms-strapi/package.json e package-lock.json. Strapi 5.67.0 preservado. Nenhuma alteração no checkout da #136 segundo a comparação dos hashes do diff e arquivos não rastreados.
-- [ ] H2, publicação no [PR #141](https://github.com/DesignArtWorks/FullStack/pull/141) e checks do novo SHA. SC-002 permanece pendente na CI. Sem integração ou promoção.
+- [x] H2 para publicar 0c70931 e d9e685b em Draft e acompanhar a CI. SC-002 PASS nessa revisão conforme o registro abaixo. A autorização não inclui integração.
 
 | Consumidor | Decisão e validação local |
 |---|---|
@@ -114,3 +114,11 @@ npm run start e npm run develop responderam 204 em /_health e 200 em /admin. Cad
 SCA local do CMS comparada com T007. npm audit e npm audit --omit=dev caíram de 22 moderados para zero alertas. Trivy fs 0.74.0 pelo digest da CI, base de 19/12 às 13h11 UTC, com dependências de desenvolvimento, sem exceções e sem node_modules, passou de oito médias para zero médias, altas ou críticas no lock. Sem --force.
 
 Risco residual de incompatibilidade fora dos fluxos validados pelas versões principais impostas. O peer de react-router-dom ^6.30.3 declarado pelo admin continua divergente da série 7 usada. Revalidar os overrides a cada atualização dos consumidores. Rollback no [plano](plan.md).
+
+## Revisão do PR #141 em 21/12/2026
+
+- [x] T008 · FR-006 / SC-006 e SC-002. O mantenedor autorizou na conversa a publicação em Draft dos dois commits. A [CI de d9e685b](https://github.com/DesignArtWorks/FullStack/actions/runs/50571019634) aprovou os oito jobs sem skips, incluindo [SCA](https://github.com/DesignArtWorks/FullStack/actions/runs/50571019634/job/156042732611), [CMS](https://github.com/DesignArtWorks/FullStack/actions/runs/50571019634/job/156042732659) e Required Gate. O resultado de zero alertas do npm audit e do Trivy a partir de MEDIUM é local e específico do CMS. O gate de dependências da CI cobra HIGH e CRITICAL conforme a política da #99.
+- [x] T009 · FR-001/003/005/006. Validar [três imagens Docker](docker-141.md) do mesmo SHA. 16 testes unitários e 5 de integração por imagem, sem skips. Health 204, painel, scripts e inicialização administrativa 200. A evidência substitui a limitação de T006 sobre builds Docker. Não houve deploy.
+- [ ] Revisar riscos e coletar decisão humana de integração. Conferir os checks do SHA mais recente. O #141 inclui o #140 e os patches dos PRs #138 e #139. Sem merge, promoção, aceite formal de risco ou encerramento da #137.
+
+A atualização de 21/12 altera somente documentação. Conferidos o relatório, o histórico, a CI, os links locais e o diff. Sem repetição local das suítes por ausência de alteração executável. [Riscos e rollback](plan.md#rollback-do-pr-141).

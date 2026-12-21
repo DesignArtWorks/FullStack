@@ -65,3 +65,20 @@ CON-01/02 PASS no desenho restrito ao CMS. CON-03/05 PENDING até validar identi
 ### Revisão local de T008
 
 CON-01/02 PASS pelo diff restrito ao CMS e à especificação. CON-03/05 PASS nos testes de identidade com dados sintéticos. CON-04/06/07 N/A pelos motivos acima. CON-08 PASS local no escopo de SC-006 conforme [evidências](tasks.md). CON-09 PENDING para H2, publicação e CI. Nenhum aceite de risco ou autorização de merge.
+
+## Revisão documental de 21/12/2026
+
+A pedido do mantenedor, registrar T008 e a validação Docker T009 no [PR #141](https://github.com/DesignArtWorks/FullStack/pull/141) em Draft. Os registros P08 anteriores descrevem a situação antes da publicação. CON-01/02 PASS pelo isolamento do CMS. CON-03/05 PASS nos testes de identidade com dados sintéticos. CON-04/06/07 N/A sem novas regras, contratos ou interfaces. CON-08 PASS em d9e685b conforme [ledger](tasks.md) e [Docker](docker-141.md). CON-09 PENDING para revisão final, checks do novo SHA e integração.
+
+### Riscos residuais
+
+- Strapi 5.67.0 ainda declara React Router DOM 6 e a aplicação usa 7.18.8. Revalidar navegação, recarga e retorno por Settings. A segunda volta continuou em Overview no ensaio local. O teste HTTP Docker não cobre esse fluxo.
+- O patch de koa-session exige scripts de instalação ativos, versão e hash de fonte conhecidos. Usar instalação limpa, sem reaproveitar volumes antigos de node_modules. Rever os overrides de T008 a cada atualização dos consumidores e retirar adaptações quando houver suporte nativo.
+- O SIGBUS inicial do SWC não se repetiu. A causa permanece indeterminada. Acompanhar separadamente o alerta de build do Next.js 16.4.1 registrado em [T-CS01](../99-sca-revalidation/tasks.md).
+
+## Rollback do PR #141
+
+1. Antes de integrar, manter o Draft bloqueado se houver regressão. Após integração, usar PR corretivo sobre develop. Não reescrever histórico nem desativar gates.
+2. Para falha isolada de T008, reverter 0c70931 ou o diff equivalente do manifesto e lock juntos. Reavaliar os 22 moderados do npm audit e as oito ocorrências médias do Trivy da base T007. Para T006, reverter em conjunto as mudanças de dfea64c, incluindo instalador, dependências e Dockerfiles. A configuração anterior reintroduzia alertas altos de Zod. Priorizar correção adiante se o retorno violar a política.
+3. Para regressão ampla, identificar o SHA integrado e reverter o conjunto correspondente por PR, incluindo o lock do frontend se afetado. Conferir migrações e compatibilidade do banco com backup validado antes de qualquer retorno de versão. Ensaiar em homologação sem restaurar dados automaticamente.
+4. Repetir instalação limpa, testes, builds Docker, verificação HTTP, navegação, SCA e CI completa. Bloquear integração com falhas ou riscos impeditivos. Registrar resultados e decisão na #137 e na #99.
