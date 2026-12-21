@@ -1,0 +1,20 @@
+{
+  "backend.jwt": "PENDING",
+  "backend.recaptcha": "PENDING",
+  "backend.stripe": "PENDING",
+  "backend.webhook": "PENDING",
+  "bff.google": "PENDING",
+  "bff.nextauth": "PENDING",
+  "bff.recaptcha": "PENDING",
+  "bff.shared": "PENDING",
+  "cms.admin": "PENDING",
+  "cms.api": "PENDING",
+  "cms.app": "PENDING",
+  "cms.encryption": "PENDING",
+  "cms.jwt": "PENDING",
+  "cms.transfer": "PENDING",
+  "postgres.admin": "PENDING",
+  "postgres.backend": "PENDING",
+  "postgres.cms": "PENDING",
+  "redis.password": "PENDING"
+}
