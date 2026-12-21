@@ -20,3 +20,17 @@ H1 específico para P03. H2 de revisão do resultado pendente. O responsável de
 
 ## Retomada de 18/12/2026
 P05. Após o ensaio isolado com 7.18.8, aviso de peer apresentado e pergunta sobre aplicação na #137, o mantenedor solicitou aplicar a correção, executar testes, validar painel, build e SCA com Node 22 e atualizar o PR #138 em Draft. H1 da segunda fatia e publicação em Draft autorizados. Preservar #136. H2 anterior limitado ao Draft. Sem autorização de merge ou aceite de risco.
+
+## P06 — adaptação do koa-session
+Após a demonstração da falha da troca direta por Zod 4 e do ensaio com as dez funções adaptadas, o mantenedor aprovou nesta conversa versionar a correção com Zod 4.6.7 sobre o PR #140, testar com Node 22, executar SCA e publicar em Draft. H1 e publicação restritos a esse escopo. Sem merge, alteração da #136 ou aceite de risco.
+
+## P07 — moderados do PR #141
+Após o resultado de T006 o mantenedor pediu, nesta conversa, analisar 28 moderados, corrigir versões compatíveis na branch do #141 e validar testes, build e SCA com Node 22. Preservar #136. Sem --force, mudança de major, novo override ou autorização de integração.
+
+## P08 — dependências transitivas do PR #141
+
+Em 19/12/2026, após o ensaio isolado, o mantenedor aprovou nesta conversa aplicar os quatro overrides testados, repetir testes, build e SCA com Node 22 e documentar antes da publicação. H1 limitado a essa combinação. Preservar #136. H2 antes de publicar. Sem merge.
+
+## P09 — aceite temporário de R01
+
+Em 21/12/2026, após a revisão do PR #141 em 3b879ec, Wemerson relatou que a aplicação funciona normalmente em seu ambiente e aprovou nesta conversa os [termos de R01](spec.md#r01). Autorizou atualizar a documentação da #137 e registrar as evidências na #99. A aprovação amplia P05 apenas quanto à divergência do peer para develop. Manter o #141 em Draft e preservar a #136. A decisão de merge continua separada.

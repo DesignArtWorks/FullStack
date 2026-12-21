@@ -2,6 +2,21 @@
 
 Strapi comes with a full featured [Command Line Interface](https://docs.strapi.io/dev-docs/cli) (CLI) which lets you scaffold and manage your project in seconds.
 
+### Instalação do CMS com Node 22
+
+Use `npm ci` com os scripts de instalação habilitados. O Strapi 5.67.0 carrega
+`koa-session@7.0.2`, que ainda usa a API do Zod 3. O `postinstall` verifica a versão
+e o SHA-256 da fonte distribuída, adapta as dez assinaturas para Zod 4.6.7 em memória
+e gera a entrada CommonJS, ESM e os tipos dentro de `node_modules`. O TypeScript
+também é necessário na instalação de produção. Não reutilize um volume de
+dependências anterior sem reinstalar.
+
+Se a verificação falhar, revise a versão e a API do fornecedor antes de atualizar
+o patch. Quando o Strapi adotar uma versão compatível, remova o instalador e as
+cópias nos Dockerfiles, reavalie o override de Zod e execute novamente
+`npm ci`, `npm run test:security`, o build, a integração em banco descartável e o SCA.
+Veja [FR-005](../../specs/137-strapi-dependencies/spec.md).
+
 ### `develop`
 
 Start your Strapi application with autoReload enabled. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-develop)
