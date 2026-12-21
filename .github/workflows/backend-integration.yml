@@ -44,6 +44,18 @@ jobs:
         shell: pwsh
         run: ./scripts/security/check-versioned-secrets.ps1
 
+      - name: Check offline configuration and rotation inventory
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts/security -p 'test_rotation.py' -v
+          status=0
+          python3 -B scripts/security/check_rotation.py || status=$?
+          case "$status" in
+            0) echo "Evidence references require human review" ;;
+            3) echo "::warning::Rotation pending (T011). Release gate #99 remains open." ;;
+            *) exit "$status" ;;
+          esac
+
       - name: Test controls and scan complete develop and delivery history
         run: |
           image=zricethezav/gitleaks:v8.24.2@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4

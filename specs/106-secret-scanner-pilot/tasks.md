@@ -1,5 +1,7 @@
 # Tarefas — #106 por fases
 
+> **US2 vigente em 17/12/2026.** Ver a última seção e o [contrato offline](contracts/local-validation.md). Registros anteriores de diagnóstico de acesso são históricos e não autorizam execução.
+
 Spec: 106-secret-scanner-pilot | Issue: #106 | [Plano](plan.md) | [Dossiê](interview.md) | [Controles](controls.md)
 Base: 0efcc18f0dc3a8cc53974de363d3f6128ea73cac | Branch: security/issue-106-secret-scanner-pilot
 Fase autorizada: US1, H1 aprovado por Wemerson em 2026-10-08. H2/US2/limpeza PENDING.
@@ -154,3 +156,62 @@ Este ledger é canônico para o estado atual das tarefas; tabelas anteriores sã
 | T014 | BLOCKED | Merge US1 real 8b7a80a e registro 0e9e58d; handoff final depende de T013/aceites; sem main/fechamento #106/#99 |
 
 H2 US1: revisão e merge realizados por Wemerson em #124; não autoriza US2. H3 manutenção: aprovação excepcional já registrada, encerrada com proteção restaurada. A tabela pós-execução em plan.md discrimina CON-01–CON-09, fonte e pendência; não substitui um check pré-PR que não foi documentado no momento correto.
+
+## Retomada de conclusão — 17/11/2026 (estado mais recente)
+
+Pedido humano: concluir #106. Base develop f3426c2765777cf12450cc0c6909c3d3fa170647;
+branch security/issue-106-completion, worktree isolado /tmp/escala-106-completion.
+Instruções AGENTS anteriores foram revogadas pelo usuário nesta sessão; aceites
+funcionais da issue e fatos históricos continuam preservados, sem inventar PASS.
+
+| Tarefa | Estado | Evidência atual |
+| --- | --- | --- |
+| T001–T008 | DONE | Entregas históricas preservadas; controles US1 reexecutados com imagem fixada, PASS |
+| T009 | DONE | AB-001 decidida: inconclusivo não libera segredo; contrato AB-003 apresentado e aprovado explicitamente; contracts/local-validation.md |
+| T010 | IN_PROGRESS | Implementação e 14 testes sintéticos PASS; mapping/execução real local ainda pendentes, solicitados ao mantenedor |
+| T011 | BLOCKED no aceite completo | Limpeza já entregue; rotação não executada, mantém marco após #103/#106/#109 e antes #99. Não transformar em requisito circular nem afirmar revogação |
+| T012 | IN_PROGRESS | Secret Protection ativo e Push protection On observados na UI autenticada após autorização específica; controles históricos PASS; CI do novo head pendente. Incidente CON-09 antigo permanece FAIL histórico |
+| T013 | IN_PROGRESS | Preparação do PR de diagnóstico, sem bypass; integração ainda pendente |
+| T014 | BLOCKED | Aguardar evidências finais e revisão; #99/#128/main não encerrados por esta fatia |
+
+Verificações locais: `python3 -m unittest discover -s scripts/security -p
+'test_local_credentials.py' -v`: 14 testes PASS, 3,52 s; a primeira tentativa
+falhou por restrição do sandbox a sockets, repetida autorizadamente em loopback.
+`py_compile` e `git diff --check` PASS. Gitleaks dir dos scripts novos PASS.
+Harnesses test-secret-scanner.sh/test-secret-history.sh PASS em Docker sem rede,
+com digest vigente; erros impressos nos cenários negativos são esperados.
+PowerShell não disponível localmente; gate correspondente permanece no CI.
+Somente PostgreSQL 127.0.0.1:5433 e Redis :6379 encontrados ativos; nenhuma
+credencial real foi lida ou autenticada. Sem alterações no runtime da aplicação,
+contratos REST ou domínio; builds/runtime backend serão verificados pelo CI vigente.
+
+## US2 vigente em 17/12/2026 — substitui a validação de acesso de novembro
+
+H1 aprovado pelo responsável em PROV-018. [Plano e check prévio](plan.md). RN-SEC106-003 → FR-006 → SC-006.
+
+- [x] T009 — Redefinir o contrato offline em contracts/local-validation.md, sem fontes privadas, mapeamento de credenciais ou login.
+- [x] T010 — Substituir diagnóstico e testes, conferir inventário, saída, erros e integração ao job. H2 após o resultado e o diff.
+- [ ] T011–T014 — Evidenciar rotação no marco da #99, fechar check do novo head, colher revisão e registrar integração. Sem autorização de merge.
+
+### Evidência do recorte offline para revisão H2
+
+- T009/T010 → RN-SEC106-003 → FR-006 / SC-006 → scripts/security/check_rotation.py, rotation-inventory.json e test_rotation.py → PR #135. O diagnóstico e os testes de autenticação foram retirados. Os comentários 4602088987 e 4602088998 tratavam de classificação de login e limpeza de sessão, etapas que deixam de existir.
+- RED inicial por módulo ausente. GREEN com `python3 -B -m unittest discover -s scripts/security -p 'test_rotation.py' -v`, 15 testes sintéticos sem rede. Execução real da CLI no checkout retornou 3, PENDING, 18/18 obrigações sem evidência registrada. Não são 18 incidentes e não há prova de rotação. Nenhum valor histórico ou ambiente privado foi consultado pela US2.
+- Etapa Bash extraída do YAML e executada em diretórios temporários. REFERENCED → sucesso, PENDING → aviso, INVALID → falha 2. Suítes US1 test-secret-scanner.sh e test-secret-history.sh passaram no Gitleaks fixado sem rede. PowerShell indisponível localmente. Histórico real e checks completos dependem do novo head no GitHub.
+- T011 continua pendente antes do gate final da #99. H2, CI do novo head, integração e atualização final da #99 ainda pendentes. Sem autorização de merge ou promoção da #128.
+
+### T006/T010/T012 · verificação do PR #135 após publicação
+
+[CI 50097801018](https://github.com/DesignArtWorks/FullStack/actions/runs/50097801018), head c77af3f84c508824f4921c7911aaeb42d81e8aeb. PASS da etapa offline e PowerShell. O histórico retornou 42. Reprodução do arquivo isolado no Gitleaks v8.24.2 com saída redigida confirmou seis ocorrências de escala-secret-assignment em scripts/security/check_rotation.py. Linhas 23/55 referenciam bff.nextauth, 33/52 cms.transfer e 35/54 cms.encryption. H3 PROV-020 aprovado somente para esses fingerprints. O mapa agora parte do ID para o nome da variável, preservando os mesmos vínculos e sem alterar regras. Os 15 testes permaneceram verdes.
+
+A mesma execução reportou 23 High e 2 Critical no lockfile npm do CMS. O arquivo do PR é idêntico ao de develop f3426c2. A árvore local da #136 é distinta. Reconciliar no gate de dependências da #99, considerando #137 sem presumir cobertura integral. A #106 não concede exceção de dependência. CON-08/09 e H2 seguem pendentes para integração.
+
+## Retomada em 21/12/2026 · T015 · PROV-021/022
+
+O [#135](https://github.com/DesignArtWorks/FullStack/pull/135) foi fechado sem merge por wemersonnino em 21/12 às 20h32 UTC. A timeline não registra justificativa. A [CI de a5c38a6](https://github.com/DesignArtWorks/FullStack/actions/runs/50098631897) falhou em Dependency SCA e no gate agregado. O relatório apresentado pelo mantenedor indica 23 altas e 2 críticas. O [#140](https://github.com/DesignArtWorks/FullStack/pull/140) e o [#141](https://github.com/DesignArtWorks/FullStack/pull/141) atualizaram as dependências em develop. Não reutilizar o resultado antigo como verificação desta revisão.
+
+- [x] T015 · RN-SEC106-003 → FR-006 / SC-006 → scripts/security/check_rotation.py e test_rotation.py. Base 17240fe, incorporação do histórico a5c38a6 em 6aa9f90, correção 9c44ffab94e71d516ec49957478cc89a8be7b2fc. Mantidas as seis exceções H3 sem ampliação.
+- RED no [caso reportado](https://github.com/DesignArtWorks/FullStack/pull/135#discussion_r4965298841) com alias no prefixo. Retornou 2 em vez de 3. GREEN com 17/17 em Linux tanto no diretório normal quanto com TMPDIR via symlink. Confirmados PENDING, REFERENCED e rejeição de diretório ou arquivo simbólico abaixo da raiz. Sem execução nativa em macOS.
+- SC-001 a SC-004. test-secret-scanner.sh e test-secret-history.sh passaram com Gitleaks 8.24.2 por digest sem rede. A primeira montagem da cópia temporária não deu acesso ao scanner (2). Repetição com leitura habilitada nessa cópia passou para as histórias completas 17240fe e 9c44ffa. PowerShell depende da CI neste ambiente.
+- SC-005/007/008. Preservados o plano histórico e as referências AWS. T011 segue pendente antes do gate final da #99. A etapa offline do workflow passou com aviso 3, 18/18 itens sem evidência. Não comprova exposição ou revogação. Segredo real exige incidente sanitizado, issue filha e bloqueio da entrega afetada até remediação.
+- SC-009/010. T012–T014 exigem checks, SHA integrado e registro na #99. Push protection observada ativa em 17/11 conforme registro anterior, sem reconfirmação atual pelo conector. CON-09 histórico permanece FAIL. A integração desta fatia não fecha a #106 nem promove main (#128).
