@@ -103,6 +103,22 @@ class RotationTest(unittest.TestCase):
         template.write_text(template.read_text() + "NEW_SECRET=SYNTHETIC_MARKER\n")
         self.run_check(2)
 
+    def test_symlink_in_root_prefix_preserves_valid_templates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            alias = Path(directory) / "alias"
+            alias.symlink_to(self.root.parent, target_is_directory=True)
+            self.root = alias / self.root.name
+            self.assertEqual(self.run_check(3)["status"], "PENDING")
+            self.items = dict.fromkeys(self.items, "ROTATED:#123")
+            self.save()
+            self.assertEqual(self.run_check(0)["status"], "REFERENCED")
+
+    def test_symlink_below_root_is_rejected(self):
+        parent = self.inventory.parent
+        target = parent.rename(parent.with_name("relocated"))
+        parent.symlink_to(target, target_is_directory=True)
+        self.assertEqual(self.run_check(2)["status"], "INVALID")
+
     def test_symlink_to_private_file_is_rejected(self):
         template = self.root / check.CMS
         private = template.with_name(".env")

@@ -74,6 +74,8 @@ def unique_object(pairs):
 
 
 def verify(root):
+    # Resolve checkout aliases once. read_public still rejects links below this root.
+    root = root.resolve(strict=True)
     required = set()
     for template, bindings in TEMPLATES.items():
         names = set()
