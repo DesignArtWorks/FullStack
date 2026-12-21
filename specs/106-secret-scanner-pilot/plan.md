@@ -1,11 +1,11 @@
 # Plano — #106, piloto por fases
 
-> **US2 vigente em 17/12/2026.** Ver a última seção e o [contrato offline](contracts/local-validation.md). Registros anteriores de diagnóstico de acesso são históricos e não autorizam execução.
+> **Revisão de 21/12/2026.** Ver [T016](tasks.md#t016) e o [contrato offline](contracts/local-validation.md). Os registros de fases anteriores preservam as decisões da época.
 
 Data: 2026-10-08 | Spec: [spec.md](spec.md) | Dossiê: [interview.md](interview.md) | Controles: [controls.md](controls.md)
 Branch: security/issue-106-secret-scanner-pilot | Base: origin/develop@0efcc18f0dc3a8cc53974de363d3f6128ea73cac
 Constituição: [1.0.0](../../.specify/memory/constitution.md) | Execução: [tasks.md](tasks.md)
-Estado: H1 US1 APPROVED, 2026-10-08; MVP implementado em scripts/CI, H2 PENDING. Runtime inalterado.
+Estado histórico do MVP: H1 US1 APPROVED, 2026-10-08; MVP implementado em scripts/CI, H2 PENDING. Runtime inalterado.
 
 ## Proposta e gate socrático
 
@@ -213,3 +213,9 @@ CON-01/02 PASS por escopo de tooling offline. CON-03/05 exigem dados sintéticos
 ### Revisão pré-PR · T015
 
 CON-01/02 PASS sem mudanças de produto. CON-03/05 PASS com testes sintéticos e relatório agregado. CON-04/06/07 N/A conforme o escopo. CON-08 PASS local em 9c44ffa, checks do PR ainda necessários. CON-09 PROV-022 autoriza integração condicionada aos gates de develop. Preservar a ancestralidade de c77af3f e os fingerprints revisados. O registro histórico de manutenção continua FAIL. Em regressão, corrigir por PR limitado à resolução da raiz e repetir os testes sem relaxar os controles internos, remover o gate ou restaurar diagnóstico ativo.
+
+## Revisão documental de 21/12/2026 · PROV-023
+
+Base 2b0c01a, branch docs/issue-106-evidencias. T016 atualiza somente os registros da #106. Conferir vínculos nativos das filhas, status do PR #142, inventário, configurações observadas e links. Em caso de divergência, corrigir a documentação por PR sem alterar o inventário ou os controles.
+
+CON-01/02 PASS pelo escopo documental. CON-03/05 PASS por uso de metadados agregados e referências públicas do projeto. CON-04/06/07 N/A sem mudança em regras, contratos ou interface. CON-08 ver [evidências do PR #142](tasks.md#t016). O novo diff documental não altera o runtime. CON-09 exige revisão e CI próprias para esta branch. O FAIL de 08/10 continua registrado e a decisão cabe à #144.

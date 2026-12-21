@@ -1,6 +1,6 @@
 # Tarefas — #106 por fases
 
-> **US2 vigente em 17/12/2026.** Ver a última seção e o [contrato offline](contracts/local-validation.md). Registros anteriores de diagnóstico de acesso são históricos e não autorizam execução.
+> **Revisão de 21/12/2026.** Ver [T016](tasks.md#t016) e o [contrato offline](contracts/local-validation.md). Os registros de fases anteriores preservam as decisões da época.
 
 Spec: 106-secret-scanner-pilot | Issue: #106 | [Plano](plan.md) | [Dossiê](interview.md) | [Controles](controls.md)
 Base: 0efcc18f0dc3a8cc53974de363d3f6128ea73cac | Branch: security/issue-106-secret-scanner-pilot
@@ -215,3 +215,17 @@ O [#135](https://github.com/DesignArtWorks/FullStack/pull/135) foi fechado sem m
 - SC-001 a SC-004. test-secret-scanner.sh e test-secret-history.sh passaram com Gitleaks 8.24.2 por digest sem rede. A primeira montagem da cópia temporária não deu acesso ao scanner (2). Repetição com leitura habilitada nessa cópia passou para as histórias completas 17240fe e 9c44ffa. PowerShell depende da CI neste ambiente.
 - SC-005/007/008. Preservados o plano histórico e as referências AWS. T011 segue pendente antes do gate final da #99. A etapa offline do workflow passou com aviso 3, 18/18 itens sem evidência. Não comprova exposição ou revogação. Segredo real exige incidente sanitizado, issue filha e bloqueio da entrega afetada até remediação.
 - SC-009/010. T012–T014 exigem checks, SHA integrado e registro na #99. Push protection observada ativa em 17/11 conforme registro anterior, sem reconfirmação atual pelo conector. CON-09 histórico permanece FAIL. A integração desta fatia não fecha a #106 nem promove main (#128).
+
+## T016
+
+**Estado consolidado em 21/12/2026 · PROV-023.** Este quadro atualiza os registros anteriores. A #106 permanece aberta. O GitHub confirmou a [#99](https://github.com/DesignArtWorks/FullStack/issues/99) como pai das duas issues operacionais.
+
+| Tarefa | Evidência e estado |
+|---|---|
+| T009/T010/T015 · FR-006 | US2 offline integrada pelo [#142](https://github.com/DesignArtWorks/FullStack/pull/142). A correção de portabilidade passou nos 17 testes em Linux com e sem alias. |
+| T011 · FR-005/007 | A [#143](https://github.com/DesignArtWorks/FullStack/issues/143) acompanha os 18 itens PENDING. O verificador retornou 3 em 2b0c01a. As referências não provam revogação. Wemerson coordena o marco #103/#106/#109 antes do gate final da #99. Nenhuma rotação executada. |
+| T012 · FR-009/010 | Secret Protection ativa e Push Protection marcada na [interface autenticada](https://github.com/DesignArtWorks/FullStack/settings/security_analysis) em 21/12. SC-010 confirmado por leitura de configuração. Não houve teste de push com credenciais. |
+| T013/T014 · FR-009 | Head 20f6937 integrado em [2b0c01a](https://github.com/DesignArtWorks/FullStack/commit/2b0c01a) com árvore idêntica. [CI 8/8](https://github.com/DesignArtWorks/FullStack/actions/runs/50896288559), Bugbot aprovado e [registro na #99](https://github.com/DesignArtWorks/FullStack/issues/99#issuecomment-7926304379). Entrega em develop, sem promoção a main. |
+| CON-09 histórico | FAIL preservado. A [#144](https://github.com/DesignArtWorks/FullStack/issues/144) acompanha a decisão formal. Nenhuma emenda ou dispensa aprovada. |
+
+Em 21/12, a [regra de develop](https://github.com/DesignArtWorks/FullStack/settings/branches) exigia PR, branch atualizada, resolução de conversas e CI / Required Gate. Bypass, force push e exclusões estavam desabilitados. A opção de exigir aprovações formais estava desmarcada. A restauração não apaga o incidente de 08/10. Permanecem os bloqueios de governança e a separação da #128.

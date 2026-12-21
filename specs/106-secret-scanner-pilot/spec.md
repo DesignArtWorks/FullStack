@@ -1,7 +1,11 @@
 # Especificação — scanner histórico e inventário de rotação
 
-Spec: 106-secret-scanner-pilot | Issue #106 | US2 reformulada em 17/12/2026, H1 aprovado, H2 pendente.
+Spec 106-secret-scanner-pilot · Issue #106 aberta · US1 e US2 integradas em develop. H2 da US2 registrado em PROV-022.
 Origem vigente da US2 em [interview.md](interview.md), PROV-018/019. Os registros de outubro e novembro preservam o contexto original.
+
+## Acompanhamento operacional em 21/12/2026
+
+Conforme PROV-023, a [#143](https://github.com/DesignArtWorks/FullStack/issues/143) acompanha a execução e a evidência de FR-007 antes do gate final da #99. A [#144](https://github.com/DesignArtWorks/FullStack/issues/144) acompanha a decisão de governança de FR-009. O FAIL histórico continua válido. A configuração de FR-010 foi reconfirmada na interface do repositório. Ver [estado das tarefas](tasks.md#t016). O escopo de main continua na #128.
 
 ## Problema, ator e valor
 
