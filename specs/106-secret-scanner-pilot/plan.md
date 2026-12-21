@@ -203,3 +203,13 @@ T009 revisa spec e contrato. T010 substitui os dois scripts antigos por check_ro
 | CON-07 | N/A. Ferramenta sem interface de produto. |
 | CON-08 | PASS local em 15 testes, três estados no workflow e dois harnesses US1. CI remoto PENDING. Builds de runtime fora do diff. |
 | CON-09 | PENDING. Atualização sem reescrita do draft. H2 e integração pendentes. O FAIL histórico permanece registrado. |
+
+## Retomada de 21/12/2026 · PROV-021
+
+T015 · RN-SEC106-003 / FR-006. Branch fix/issue-106-offline-paths a partir de origin/develop 17240fe. Incorporar o head a5c38a6 sem reescrever os SHAs de H3. Antes da correção, reproduzir com raiz acessada por diretório simbólico e testar a recusa de links internos. Resolver a raiz uma vez antes das leituras. Sem alteração na CLI ou no inventário.
+
+CON-01/02 PASS por escopo de tooling offline. CON-03/05 exigem dados sintéticos e saída agregada. CON-04/06/07 N/A sem regra de produto, REST ou UI. CON-08 PENDING até testes. CON-09 PENDING para revisão humana e PR novo ou reaberto. O FAIL histórico continua registrado.
+
+### Revisão pré-PR · T015
+
+CON-01/02 PASS sem mudanças de produto. CON-03/05 PASS com testes sintéticos e relatório agregado. CON-04/06/07 N/A conforme o escopo. CON-08 PASS local em 9c44ffa, checks do PR ainda necessários. CON-09 PROV-022 autoriza integração condicionada aos gates de develop. Preservar a ancestralidade de c77af3f e os fingerprints revisados. O registro histórico de manutenção continua FAIL. Em regressão, corrigir por PR limitado à resolução da raiz e repetir os testes sem relaxar os controles internos, remover o gate ou restaurar diagnóstico ativo.

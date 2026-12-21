@@ -132,3 +132,11 @@ Gate: **preparação PASS; implementação PENDING**. US1 do scanner pode ser re
 ### PROV-020 · H3 em 17/12/2026
 
 Após apresentação de SHA, regra, caminho, seis linhas e três IDs, o responsável respondeu “Aprovo as seis exceções exatas”. Aplicável somente a c77af3f84c508824f4921c7911aaeb42d81e8aeb, scripts/security/check_rotation.py, escala-secret-assignment, linhas 23, 33, 35, 52, 54 e 55. Os literais são nomes de itens do inventário, sem valor de autenticação. Qualquer reintrodução continua sujeita ao scanner. Não abrange SCA, merge ou liberação de entrega.
+
+### PROV-021 · Retomada em 21/12/2026
+
+O mantenedor pediu nesta conversa retomar a #106 na develop atualizada, corrigir o [apontamento de portabilidade do #135](https://github.com/DesignArtWorks/FullStack/pull/135#discussion_r4965298841) e rever os critérios de aceite, preservando a #136. H1 para esta correção. Permanecem PROV-018/019/020 e o contrato offline. Sem autorização de publicação, merge ou operação de rotação.
+
+### PROV-022 · Integração da correção
+
+Na sequência, o mantenedor solicitou integrar a correção da #106 após a atualização da SCA. H2 para publicar e integrar via PR em develop mediante checks e proteções. Mantêm-se #136 isolada, main fora do escopo e o marco de rotação da #99 em aberto.

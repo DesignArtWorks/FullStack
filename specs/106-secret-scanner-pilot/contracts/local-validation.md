@@ -13,3 +13,7 @@ Com segredo real, relatar sem valores, abrir issue filha e bloquear o PR afetado
 Modelos fixos em Backend/java-app1/demo, Frontend/web-app3/escala, Backend/cms-strapi e Data/postgres (arquivo .env.example), além de .env.compose.example na raiz. Só são aceitas linhas vazias, comentários e declarações simples NOME=valor. A ferramenta ignora a parte após o primeiro sinal de igualdade. Arquivos ausentes, links simbólicos, nomes duplicados ou declarações obrigatórias faltantes invalidam a entrada.
 
 TEMPLATES define aliases e itens. Nomes novos terminados em PASS, PASSWORD, SECRET, TOKEN, SALT, KEY ou KEYS, como palavra separada por sublinhado, exigem revisão. NEXT_PUBLIC_RECAPTCHA_SITE_KEY é uma declaração pública. A convenção não detecta todo nome possível. Cada item é uma responsabilidade de revisão, não uma afirmação de que valores ou ambientes coincidem.
+
+## Raiz do checkout
+
+O verificador resolve a raiz existente antes de montar os caminhos fixos. Um alias no prefixo da raiz é permitido, como em diretórios temporários do macOS. Abaixo dela, diretórios intermediários e arquivos não podem ser links simbólicos. Caminho ausente ou inválido retorna 2 sem expor o caminho na saída. A CLI continua sem parâmetros.
