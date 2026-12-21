@@ -82,3 +82,9 @@ A pedido do mantenedor, registrar T008 e a validação Docker T009 no [PR #141](
 2. Para falha isolada de T008, reverter 0c70931 ou o diff equivalente do manifesto e lock juntos. Reavaliar os 22 moderados do npm audit e as oito ocorrências médias do Trivy da base T007. Para T006, reverter em conjunto as mudanças de dfea64c, incluindo instalador, dependências e Dockerfiles. A configuração anterior reintroduzia alertas altos de Zod. Priorizar correção adiante se o retorno violar a política.
 3. Para regressão ampla, identificar o SHA integrado e reverter o conjunto correspondente por PR, incluindo o lock do frontend se afetado. Conferir migrações e compatibilidade do banco com backup validado antes de qualquer retorno de versão. Ensaiar em homologação sem restaurar dados automaticamente.
 4. Repetir instalação limpa, testes, builds Docker, verificação HTTP, navegação, SCA e CI completa. Bloquear integração com falhas ou riscos impeditivos. Registrar resultados e decisão na #137 e na #99.
+
+## P09 — acompanhamento de R01
+
+Em 21/12/2026, Wemerson aceitou temporariamente [R01](spec.md#r01) para develop. T010 registra a decisão e o vínculo com a #99. Na revisão até 20/01/2027, confrontar o peer declarado com a versão instalada, verificar se já é possível retirar os overrides e repetir SC-004. Reavaliar antes em caso de nova versão do Strapi ou regressão. Conferir login, publicação editorial, navegação, recarga e retorno por Settings. Não confundir a validação HTTP das imagens com o ensaio autenticado.
+
+CON-01/02 PASS pelo escopo documental. CON-03/05 PASS pelas evidências anteriores de identidade e integração, sem alteração executável. CON-04/06/07 N/A sem mudança de regra, contrato ou tela. CON-08 PASS na [CI de 3b879ec](https://github.com/DesignArtWorks/FullStack/actions/runs/50889277595). CON-09 PENDING para checks da nova revisão e autorização específica de integração.

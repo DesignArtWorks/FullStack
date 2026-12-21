@@ -119,6 +119,12 @@ Risco residual de incompatibilidade fora dos fluxos validados pelas versões pri
 
 - [x] T008 · FR-006 / SC-006 e SC-002. O mantenedor autorizou na conversa a publicação em Draft dos dois commits. A [CI de d9e685b](https://github.com/DesignArtWorks/FullStack/actions/runs/50571019634) aprovou os oito jobs sem skips, incluindo [SCA](https://github.com/DesignArtWorks/FullStack/actions/runs/50571019634/job/156042732611), [CMS](https://github.com/DesignArtWorks/FullStack/actions/runs/50571019634/job/156042732659) e Required Gate. O resultado de zero alertas do npm audit e do Trivy a partir de MEDIUM é local e específico do CMS. O gate de dependências da CI cobra HIGH e CRITICAL conforme a política da #99.
 - [x] T009 · FR-001/003/005/006. Validar [três imagens Docker](docker-141.md) do mesmo SHA. 16 testes unitários e 5 de integração por imagem, sem skips. Health 204, painel, scripts e inicialização administrativa 200. A evidência substitui a limitação de T006 sobre builds Docker. Não houve deploy.
-- [ ] Revisar riscos e coletar decisão humana de integração. Conferir os checks do SHA mais recente. O #141 inclui o #140 e os patches dos PRs #138 e #139. Sem merge, promoção, aceite formal de risco ou encerramento da #137.
+- [ ] Revisar riscos e coletar decisão humana de integração. Conferir os checks do SHA mais recente. O #141 inclui o #140 e os patches dos PRs #138 e #139. Somente R01 tem aceite temporário conforme P09. Sem merge, promoção ou encerramento da #137.
 
 A atualização de 21/12 altera somente documentação. Conferidos o relatório, o histórico, a CI, os links locais e o diff. Sem repetição local das suítes por ausência de alteração executável. [Riscos e rollback](plan.md#rollback-do-pr-141).
+
+## T010 · P09 · FR-002/004 · 21/12/2026
+
+- [x] Registrar [R01](spec.md#r01). SC-004 validado nos fluxos testados com exceção temporária do peer para develop. Responsável Wemerson, revisão até 20/01/2027. A [CI de 3b879ec](https://github.com/DesignArtWorks/FullStack/actions/runs/50889277595) passou em 8/8 jobs. O aceite não substitui testes ou aprovação de merge.
+- [x] Reconciliar a sétima dependência da #137. Em develop f3426c2, @strapi/data-transfer 5.56.0 exigia stream-json 1.9.1. No lock do #141, @strapi/data-transfer 5.67.0 deixou de exigi-lo e não há resolução de stream-json. A atualização do consumidor eliminou a dependência sem override. Esta verificação corrige a pendência histórica de T004.
+- A evidência da CI do novo SHA fica na [#99](https://github.com/DesignArtWorks/FullStack/issues/99), junto ao vínculo com o [PR #141](https://github.com/DesignArtWorks/FullStack/pull/141), evidências, riscos e rollback. Consultar o comentário de T010 pelo SHA publicado.

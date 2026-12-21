@@ -30,3 +30,7 @@ Após o resultado de T006 o mantenedor pediu, nesta conversa, analisar 28 modera
 ## P08 — dependências transitivas do PR #141
 
 Em 19/12/2026, após o ensaio isolado, o mantenedor aprovou nesta conversa aplicar os quatro overrides testados, repetir testes, build e SCA com Node 22 e documentar antes da publicação. H1 limitado a essa combinação. Preservar #136. H2 antes de publicar. Sem merge.
+
+## P09 — aceite temporário de R01
+
+Em 21/12/2026, após a revisão do PR #141 em 3b879ec, Wemerson relatou que a aplicação funciona normalmente em seu ambiente e aprovou nesta conversa os [termos de R01](spec.md#r01). Autorizou atualizar a documentação da #137 e registrar as evidências na #99. A aprovação amplia P05 apenas quanto à divergência do peer para develop. Manter o #141 em Draft e preservar a #136. A decisão de merge continua separada.
