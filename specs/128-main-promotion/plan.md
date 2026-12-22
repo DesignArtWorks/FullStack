@@ -5,11 +5,11 @@ Base: `develop@9ad72d9` | Constituição 1.0.0 (minuta 2.0.0 da #144 sem vigênc
 
 ## Gate socrático e modo de execução
 
-Decisões reutilizadas do corpo da #128 (PROV-MAIN001–012). Pedido de 22/12/2026: iniciar o planejamento local da #128 e a governança da #144 (“Start both”). Gate: **PENDING** para o método de saneamento (PROV-MAIN012 aberta).
+Decisões reutilizadas do corpo da #128 (PROV-MAIN001–012). Pedido de 22/12/2026: iniciar o planejamento local da #128 e a governança da #144 (“Start both”). Gate: método **D aprovado para ensaio** em 22/12/2026 (PROV-MAIN012 resolvida para o ensaio; execução em `main` ainda depende da #144).
 
 | Parada humana | Artefato | Estado |
 | --- | --- | --- |
-| H1 — escolha do método | Este plano, [inventário](inventory.md) e alternativas abaixo | PENDING · Wemerson |
+| H1 — escolha do método | Este plano, [inventário](inventory.md) e alternativas abaixo | **Aprovado (D)** · Wemerson, 22/12/2026, somente para ensaio |
 | H2 — após ensaio isolado | Ensaio da alternativa aprovada, comparação de árvores e scanner | Bloqueado por H1 |
 | H3 — governança | Decisão da #144 sobre operações excepcionais e o FAIL de CON-09 | PENDING · Wemerson (Produto, Arquitetura, Segurança) |
 

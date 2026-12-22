@@ -10,5 +10,6 @@
 | T004 | FR-01 / SC-01 | **Feito.** `develop` saída 0; `main` saída 42 com 18 findings em 9 commits, 15 com valores reais e 3 fixtures sintéticas. Repositório público. |
 | T005 | FR-02, FR-04 / SC-02, SC-04 | **Feito.** `main` sem trabalho exclusivo; diferença de árvore só em `config/database.ts`. 58 de 82 branches contaminadas; nenhuma tag; nenhum PR aberto. |
 | T006 | FR-03 / SC-03 | **Feito.** Alternativas A–D; recomendada D (aposentar e recriar `main`). |
-| T007 | H1 / H3 | **PENDING.** Review humano deste plano e decisão da #144. Sem operação remota antes disso. |
-| T008–T013 | US1 / Polish | **BLOCKED** por T007 e pela #143. |
+| T007 | H1 / H3 | **H1 aprovado** em 22/12/2026: Wemerson respondeu “Aprovo a D” à pergunta “Aprova a alternativa D (aposentar e recriar a main) como método para o ensaio?”. O escopo liberado é só o ensaio isolado. H3 (#144) continua PENDING, e a execução em `main` segue bloqueada. |
+| T008 | US1 | **Em andamento.** Ensaio de D em repositório descartável com dados sintéticos. |
+| T009–T013 | US1 / Polish | **BLOCKED** pela #144 (H3), pela #143 e pelo H2 do ensaio. |
