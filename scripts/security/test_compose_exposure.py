@@ -42,6 +42,14 @@ class ComposeExposureTest(unittest.TestCase):
         config = {"services": {"adminer": {"ports": [port("127.0.0.1", "8081", 8080)]}}}
         self.assertEqual(evaluate(config), ["adminer: 127.0.0.1:8081->8080"])
 
+    def test_host_network_mode_fails(self):
+        config = {"services": {"backend": {"network_mode": "host", "ports": [port("127.0.0.1", "8080", 8080)]}}}
+        self.assertEqual(evaluate(config), ["backend: network_mode host"])
+
+    def test_host_network_mode_fails_even_for_frontend(self):
+        config = {"services": {"frontend": {"network_mode": "host"}}}
+        self.assertEqual(evaluate(config), ["frontend: network_mode host"])
+
     def test_ipv6_loopback_accepted(self):
         config = {"services": {"backend": {"ports": [port("::1", "8080", 8080)]}}}
         self.assertEqual(evaluate(config), [])

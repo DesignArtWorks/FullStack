@@ -48,7 +48,7 @@ A arquitetura de rede da [ADR-006](adr-006-infraestrutura-minima-producao-aws.md
 
 ## Guarda automatizada do Compose de producao · #109
 
-O `docker-compose.prod.yml` publica `8080` (backend) e `1337` (Strapi) somente em `127.0.0.1`, nao publica PostgreSQL nem Redis, e deixa apenas o frontend como entrada para o reverse proxy. O check `scripts/security/check_compose_exposure.py`, executado no job `Security / Versioned Secret Scan`, impede regressao: falha se backend ou Strapi publicarem fora do loopback, se banco, cache ou servico nao previsto publicarem porta, e nunca trata erro como PASS.
+O `docker-compose.prod.yml` publica `8080` (backend) e `1337` (Strapi) somente em `127.0.0.1`, nao publica PostgreSQL nem Redis, e deixa apenas o frontend como entrada para o reverse proxy. O check `scripts/security/check_compose_exposure.py`, executado no job `Security / Versioned Secret Scan`, impede regressao: falha se backend ou Strapi publicarem fora do loopback, se banco, cache ou servico nao previsto publicarem porta, se qualquer servico usar `network_mode: host`, renderiza todos os profiles e nunca trata erro como PASS.
 
 Essa guarda cobre o artefato versionado. Ela **nao** prova o perimetro de um ambiente real: a varredura externa e os testes de Security Group abaixo continuam obrigatorios no ambiente alvo antes do go-live.
 

@@ -22,6 +22,10 @@ REQUIRED_VAR = re.compile(r"\$\{([A-Z0-9_]+):\?")
 def evaluate(config):
     violations = []
     for name, service in sorted(config.get("services", {}).items()):
+        if service.get("network_mode") == "host":
+            # Host networking exposes every listener; `ports` is ignored.
+            violations.append(f"{name}: network_mode host")
+            continue
         for port in service.get("ports") or []:
             host_ip = port.get("host_ip") or "0.0.0.0"
             label = f"{name}: {host_ip}:{port.get('published')}->{port.get('target')}"
@@ -39,7 +43,8 @@ def render(compose_file):
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "HOME", "DOCKER_HOST"}}
     env.update({name: f"ci-only-{name.lower().replace('_', '-')}" for name in names})
     result = subprocess.run(
-        ["docker", "compose", "-f", compose_file, "config", "--format", "json"],
+        # Render every profile so an inactive service cannot hide an exposure.
+        ["docker", "compose", "-f", compose_file, "--profile", "*", "config", "--format", "json"],
         env=env, capture_output=True, text=True, check=False,
     )
     if result.returncode != 0:
