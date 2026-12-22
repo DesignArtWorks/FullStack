@@ -348,7 +348,7 @@ PostgreSQL.
 6. Executar testes, lint aplicável e build. Ao alterar o backend, também iniciar o backend oficial em Docker e validar ao menos o health check e os endpoints Swagger/OpenAPI.
 7. Não integrar enquanto houver falha, erro de inicialização ou pendência crítica conhecida.
 8. Com todas as validações aprovadas, criar commit referenciando a issue, integrar primeiro em `develop` e depois promover `develop` para `main`, respeitando branch protection, Pull Requests e checks obrigatórios quando configurados.
-9. Fazer push das branches integradas e somente então fechar a issue com o inventário da mudança, comandos executados, resultados, riscos e rollback.
+9. Fazer push das branches integradas e somente então fechar a issue com o inventário da mudança, comandos executados, resultados, riscos e rollback. Excepcionalmente, conforme CON-09 da constituição 2.0.0, a issue pode encerrar o escopo técnico em `develop` quando a especificação definir esse destino com aprovação de Produto, Arquitetura e Segurança e cada obrigação posterior tiver issue vinculada ao gate de publicação. O registro deve dizer “aceite técnico em develop, produção pendente”; isso não autoriza release, deploy nem bypass.
 
 Para repositórios com proteção de branch, `merge para develop e main` significa abrir e concluir os Pull Requests correspondentes; push direto ou bypass não deve ser usado para contornar a governança.
 

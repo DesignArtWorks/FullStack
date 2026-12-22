@@ -49,7 +49,7 @@ Decompor cada história aprovada em verificação, implementação e demonstraç
 - [ ] **T007 — Validação/revisão final.** Dep.: última história e H2. Arquivos: <lista>. Prova: <gates reais>, Constitution Check final, docs/OpenAPI/diff. Aceite: resultado verificável, riscos e rollback registrados.
 - [ ] **T008 — Commits/push e PR de integração.** Dep.: T007. Prova: SHAs/URL reais e controles de revisão. Aceite: escopo coeso, checks/pendências informados. PR de revisão do MVP pode ter sido aberto em H2; não confundir abertura com aprovação.
 - [ ] **T009 — Integrar no destino autorizado.** Dep.: T008, revisão humana e gates do head. Prova: PR/checks/merge reais. Aceite: develop integrado; main apenas conforme escopo autorizado e fluxo oficial.
-- [ ] **T010 — Registrar entrega/encerramento.** Dep.: T009 e integrações exigidas. Prova: inventário, comandos/resultados, riscos/rollback e pushes. Aceite: distinguir integrado, promovido e publicado; não fechar issue antecipadamente.
+- [ ] **T010 — Registrar entrega/encerramento.** Dep.: T009 e integrações exigidas. Prova: inventário, comandos/resultados, riscos/rollback e pushes. Aceite: distinguir integrado, promovido e publicado; não fechar issue antecipadamente. Encerramento técnico em develop somente nas condições do CON-09, com o registro “aceite técnico em develop, produção pendente” e os vínculos ao gate.
 
 Renumerar ao gerar tarefas concretas, preservando IDs já usados quando atualizar uma spec existente. Não executar fase posterior por silêncio, timeout ou teste verde. Instrução "execute somente fase X e pare" limita a execução.
 

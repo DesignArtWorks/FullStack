@@ -1,6 +1,6 @@
 # Proposta de emenda ao CON-09 · #144
 
-**Minuta de 22/12/2026, sem vigência.** A [versão 1.0.0](../../.specify/memory/constitution.md) continua obrigatória. Propõe-se **2.0.0** porque permitir o encerramento técnico antes da promoção relaxa uma obrigação. Não há data de ratificação nem aprovação registrada.
+**Aprovada por Wemerson em 22/12/2026; vigente a partir da integração do PR de ratificação em `develop`.** Até essa integração, a versão 1.0.0 continua obrigatória. Versão **2.0.0** porque permitir o encerramento técnico antes da promoção relaxa uma obrigação. Registro da aprovação em [tasks.md](tasks.md). A disposição específica sobre o incidente de 08/10 (condição 4) continua pendente.
 
 ## Por que decidir
 

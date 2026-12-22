@@ -1,6 +1,6 @@
 # Constituição do Escala
 
-Versão: 1.0.0 | Ratificação inicial: 2026-10-08 | Última alteração: 2026-10-08
+Versão: 2.0.0 | Ratificação inicial: 2026-10-08 | Última alteração: 2026-12-22 (vigente a partir da integração do PR de ratificação em `develop`)
 
 ## Autoridade e escopo
 
@@ -102,10 +102,16 @@ Versões de bibliotecas, quantidade de testes, nomes físicos de pacotes e prior
 - Antes de alterar arquivos DEVE atualizar remotes, partir do `develop` mais recente, criar branch dedicada `<tipo>/issue-<numero>-<slug>` e preservar trabalho alheio. Checkout sujo exige isolamento, sem stash/reset indiscriminado.
 - Commits DEVEM ser coesos e citar issue, spec e IDs de tarefa; podem agrupar tarefas relacionadas sem criar um commit por checkbox. SHA real e validação DEVEM constar do registro de execução/PR.
 - Integrar DEVE seguir `branch → PR develop → PR develop para main`, respeitando checks e branch protection. NÃO usar push direto, bypass ou remoção de gates para obter merge.
-- Tarefa só é concluída com critério e evidência; PR aberto não significa entregue. Issue só fecha após validações, integrações/push e inventário final com riscos/rollback.
+- Tarefa só é concluída com critério e evidência. PR aberto não significa entregue. Por padrão, a issue só fecha após validações, integrações e publicação das referências Git exigidas, com inventário final, riscos e rollback.
+- Uma issue de implementação PODE encerrar seu escopo técnico em `develop` somente quando **todas** as condições seguintes forem satisfeitas:
+  1. A especificação identifica esse destino e os responsáveis de Produto, Arquitetura e Segurança aprovam explicitamente a delimitação e suas dependências. A aprovação identifica escopo, data e evidências. A regra não se aplica ao próprio gate de produção, à promoção nem à remediação com bloqueador técnico em aberto.
+  2. Todos os critérios do escopo técnico passam. Há PR protegido integrado em `develop`, SHA revisado, checks obrigatórios do head, SHA de integração, testes, inventário, riscos e rollback. Nenhum requisito técnico pendente pode ser renomeado como operacional para obter aceite.
+  3. Cada obrigação posterior tem issue vinculada à origem e ao gate de publicação, responsável, prazo ou marco, critérios verificáveis e efeito bloqueante registrado. O gate consolida essas obrigações independentemente do estado da issue de origem. Uma referência ausente, inválida ou sem evidência mantém o bloqueio. Um requisito de segurança não pode ser removido por esta via.
+  4. Havendo falha histórica, preservar o resultado original e exigir decisão específica, rastreável e aprovada pelas três áreas sobre impacto, correções, prevenção e bloqueios remanescentes. Nenhuma falha em curso pode ser dispensada. Um caso anterior exige reavaliação expressa após a entrada em vigor.
+- O registro de fechamento nesse caso DEVE dizer “aceite técnico em develop, produção pendente” e apontar para o gate e a promoção. O aceite técnico NÃO autoriza release, deploy, bypass ou redução de controles. A promoção continua exigindo PR de `develop` para `main` com as proteções e validações aplicáveis. A produção exige cumprimento integral dos critérios de segurança e operação, verificados novamente para a versão candidata.
 - Falha ou impossibilidade de execução DEVE permanecer registrada. Agentes NÃO PODEM inventar aprovação, SHA, teste verde, merge, publicação ou encerramento.
 
-**Evidência exigida:** base Git, branch, ledger de tarefas/commits, links de PR, checks do head efetivo e status da promoção.
+**Evidência exigida:** base Git, branch, ledger de tarefas/commits, links de PR, checks do head efetivo e status da promoção. Quando houver separação entre aceite técnico e produção, registrar no ledger e nas issues relacionadas a decisão identificada, os vínculos, os bloqueios ativos e o estado de cada marco. Se uma evidência perder validade, suspender a entrega afetada, reabrir o acompanhamento correspondente e revalidar antes de prosseguir.
 
 ## Constitution Check obrigatório
 
@@ -121,6 +127,7 @@ Cada `plan.md` DEVE confrontar CON-01 a CON-09 antes de decompor tarefas e novam
 | Versão | Data | Alteração | Registro |
 | --- | --- | --- | --- |
 | 1.0.0 | 2026-10-08 | Constituição inicial consolidada | Issue #120; aprovação/integracão rastreada pelo PR correspondente |
+| 2.0.0 | 2026-12-22 | CON-09: permite encerrar o escopo técnico em `develop` sob quatro condições, separando aceite técnico de produção (major: relaxa obrigação) | Issue #144; minuta em `specs/144-emenda-con09/emenda.md`; aprovação de Wemerson em 22/12/2026 registrada em `specs/144-emenda-con09/tasks.md`; vigência na integração do PR de ratificação |
 
 ## Fontes normativas locais
 
