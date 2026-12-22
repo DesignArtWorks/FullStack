@@ -59,6 +59,12 @@ jobs:
             *) exit "$status" ;;
           esac
 
+      - name: Check production Compose exposure (#109, ADR-007)
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts/security -p 'test_compose_exposure.py' -v
+          python3 -B scripts/security/check_compose_exposure.py docker-compose.prod.yml
+
       - name: Test controls and scan complete develop and delivery history
         run: |
           image=zricethezav/gitleaks:v8.24.2@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4
