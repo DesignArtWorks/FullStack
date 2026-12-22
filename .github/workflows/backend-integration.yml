@@ -15,7 +15,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: monorepo-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # PRs share a group per PR and cancel stale runs. Each push gets its own
+  # group (by SHA), so a later merge never cancels or drops an earlier one.
+  group: monorepo-ci-${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -312,7 +314,10 @@ jobs:
           pnpm install --frozen-lockfile && pnpm run test:e2e:ci"
 
   required-gate:
-    name: CI / Required Gate
+    # The required context is published only by PR and main runs. A develop
+    # push shares its SHA with a develop->main promotion PR and must not
+    # publish the same context there.
+    name: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/develop') && 'CI / Post-merge Gate (develop)' || 'CI / Required Gate' }}
     if: always()
     needs:
       - versioned-secret-scan
