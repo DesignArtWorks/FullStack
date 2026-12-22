@@ -40,6 +40,19 @@ Substituir somente o item iniciado por “Tarefa só é concluída” e ampliar 
 
 A [#99](https://github.com/DesignArtWorks/FullStack/issues/99) preserva **todos** os P0, P1, testes, revisões e critérios de saída, inclusive a validação operacional da [#109](https://github.com/DesignArtWorks/FullStack/issues/109). A tabela não substitui esse inventário. O gate deve consultar as evidências das dependências mesmo que a issue técnica tenha sido fechada.
 
+## Disposição do incidente de 08/10
+
+Decisão de Wemerson em 22/12/2026, como Produto, Arquitetura e Segurança: **manter o FAIL com prevenção**.
+
+| Elemento | Disposição |
+| --- | --- |
+| Resultado | **CON-09 histórico FAIL preservado.** Não há dispensa retroativa, e a restauração das proteções não converte o resultado. |
+| Impacto | Durante a janela de 08/10, a exigência de PR foi suspensa, houve force push e a restrição ao ator autorizado não persistiu. Não há evidência registrada de alteração por terceiros. |
+| Correções já feitas | Proteções de `develop` restauradas e conferidas em 21/12/2026: PR obrigatório, branch atualizada, `CI / Required Gate`, conversas resolvidas, sem bypass, force push ou exclusão. Secret Protection e Push Protection ativas. |
+| Prevenção adotada | Operações sobre refs protegidas seguem o procedimento validado no ensaio da #128 ([Draft #155](https://github.com/DesignArtWorks/FullStack/pull/155), `specs/128-main-promotion/rehearsal.md`): nenhuma suspensão de proteção e nenhum force push; regra de proteção criada antes de qualquer ref nova; conferência registrada das proteções antes e depois da operação; interrupção imediata se ator, regra ou evidência divergirem. Isso complementa os passos desta seção abaixo. |
+| Bloqueios remanescentes | Rotação ou revogação da [#143](https://github.com/DesignArtWorks/FullStack/issues/143). Autorização própria para as operações administrativas da alternativa D da [#128](https://github.com/DesignArtWorks/FullStack/issues/128). Gate da [#99](https://github.com/DesignArtWorks/FullStack/issues/99). |
+| Efeito na #106 | Reavaliação individual do aceite **após a entrada em vigor** da 2.0.0, exigindo as quatro condições do CON-09, incluindo a #143 vinculada ao gate. Sem encerramento automático. |
+
 ## Prevenção e recuperação
 
 1. Antes do PR, o executor registra base, head, CON-01 a CON-09, escopo, atores e regras efetivas. Segurança confere restrições e proteções com evidência datada, sem material sensível. Revalidar antes da integração.
