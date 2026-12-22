@@ -10,7 +10,7 @@ Decisões reutilizadas do corpo da #128 (PROV-MAIN001–012). Pedido de 22/12/20
 | Parada humana | Artefato | Estado |
 | --- | --- | --- |
 | H1 — escolha do método | Este plano, [inventário](inventory.md) e alternativas abaixo | **Aprovado (D)** · Wemerson, 22/12/2026, somente para ensaio |
-| H2 — após ensaio isolado | [rehearsal.md](rehearsal.md): ensaio de D, scanner e proteções | PENDING · Wemerson |
+| H2 — após ensaio isolado | [rehearsal.md](rehearsal.md): ensaio de D, scanner e proteções | **Aprovado** · Wemerson, 22/12/2026. Não libera a execução em `main` |
 | H3 — governança | Decisão da #144 sobre operações excepcionais e o FAIL de CON-09 | PENDING · Wemerson (Produto, Arquitetura, Segurança) |
 
 Commit, push ou PR deste plano não autorizam nenhuma operação remota sobre `main`.
