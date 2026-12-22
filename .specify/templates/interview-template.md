@@ -14,6 +14,7 @@ Escopo autorizado / modo de execução: <referência humana identificável>
 
 Critérios de saída das fases: enquadramento <evidência>; exploração <evidência>; aprofundamento <evidência>; ampliação <evidência>; síntese <evidência>.
 Validação humana do entendimento: <autor/data/trecho>; pendências bloqueadoras: <IDs ou nenhuma comprovada>.
+Destino de encerramento: <entrega oficial | aceite técnico em develop (CON-09)>; decisão e aprovação das três áreas: <autor/data/trecho ou PENDING>; obrigações posteriores e issues vinculadas: <IDs ou N/A>.
 Não declarar VALIDADA apenas porque foi solicitado fechar a entrevista.
 
 ## 2. Registro de proveniência

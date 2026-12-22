@@ -73,3 +73,4 @@ Não marcar a Definition of Ready concluída com campo aplicável ausente. N/A e
 - [ ] Contrato ou ausência de mudança identificado.
 - [ ] Autorização, tenant, dados/LGPD e estados UX identificados.
 - [ ] Dependências, riscos e decisões pendentes explícitos.
+- [ ] Destino de encerramento definido: entrega oficial (padrão) ou aceite técnico em develop pelo CON-09, com aprovação de Produto, Arquitetura e Segurança e obrigações posteriores vinculadas ao gate.

@@ -37,7 +37,7 @@ Usar número da issue. Se uma CLI futura precisar de outra convenção, mapear p
 4. Copiar [tasks-template](../.specify/templates/tasks-template.md). Decompor tarefas com FR/RN, dependências, arquivos e aceite; preparar registro de verificações e commits.
 5. Implementar na ordem das dependências e dentro da fase autorizada. Registrar revisão humana H1/H2; descoberta que muda premissa ativa H3 e retorna à entrevista/spec/plan. Marcar checkbox após evidência, sem confundir checkpoint com aprovação.
 6. Validar gates, diff, docs e Constitution Check final. Registrar falha/não executado/N/A com motivo.
-7. Commit/push e PR develop. Após checks/aprovação/merge, revisar promoção main e fechar issue somente ao completar a entrega oficial.
+7. Commit/push e PR develop. Após checks/aprovação/merge, revisar promoção main e fechar issue somente ao completar a entrega oficial. Exceção do CON-09 (constituição 2.0.0): encerrar o escopo técnico em develop só com destino aprovado na spec por Produto, Arquitetura e Segurança, obrigações posteriores vinculadas ao gate e registro “aceite técnico em develop, produção pendente”.
 
 ## Identificadores e commits
 

@@ -1,6 +1,6 @@
 # Proposta de emenda ao CON-09 · #144
 
-**Minuta de 22/12/2026, sem vigência.** A [versão 1.0.0](../../.specify/memory/constitution.md) continua obrigatória. Propõe-se **2.0.0** porque permitir o encerramento técnico antes da promoção relaxa uma obrigação. Não há data de ratificação nem aprovação registrada.
+**Aprovada por Wemerson em 22/12/2026; vigente a partir da integração do PR de ratificação em `develop`.** Até essa integração, a versão 1.0.0 continua obrigatória. Versão **2.0.0** porque permitir o encerramento técnico antes da promoção relaxa uma obrigação. Registro da aprovação em [tasks.md](tasks.md). A disposição específica sobre o incidente de 08/10 (condição 4) continua pendente.
 
 ## Por que decidir
 
@@ -39,6 +39,19 @@ Substituir somente o item iniciado por “Tarefa só é concluída” e ampliar 
 | Segredo real confirmado | Relatar sem valores, abrir filha de remediação e bloquear a entrega afetada até correção. Trabalhos independentes podem continuar. |
 
 A [#99](https://github.com/DesignArtWorks/FullStack/issues/99) preserva **todos** os P0, P1, testes, revisões e critérios de saída, inclusive a validação operacional da [#109](https://github.com/DesignArtWorks/FullStack/issues/109). A tabela não substitui esse inventário. O gate deve consultar as evidências das dependências mesmo que a issue técnica tenha sido fechada.
+
+## Disposição do incidente de 08/10
+
+Decisão de Wemerson em 22/12/2026, como Produto, Arquitetura e Segurança: **manter o FAIL com prevenção**.
+
+| Elemento | Disposição |
+| --- | --- |
+| Resultado | **CON-09 histórico FAIL preservado.** Não há dispensa retroativa, e a restauração das proteções não converte o resultado. |
+| Impacto | Durante a janela de 08/10, a exigência de PR foi suspensa, houve force push e a restrição ao ator autorizado não persistiu. Não há evidência registrada de alteração por terceiros. |
+| Correções já feitas | Proteções de `develop` restauradas e conferidas em 21/12/2026: PR obrigatório, branch atualizada, `CI / Required Gate`, conversas resolvidas, sem bypass, force push ou exclusão. Secret Protection e Push Protection ativas. |
+| Prevenção adotada | Operações sobre refs protegidas seguem o procedimento validado no ensaio da #128 ([Draft #155](https://github.com/DesignArtWorks/FullStack/pull/155), `specs/128-main-promotion/rehearsal.md`): nenhuma suspensão de proteção e nenhum force push; regra de proteção criada antes de qualquer ref nova; conferência registrada das proteções antes e depois da operação; interrupção imediata se ator, regra ou evidência divergirem. Isso complementa os passos desta seção abaixo. |
+| Bloqueios remanescentes | Rotação ou revogação da [#143](https://github.com/DesignArtWorks/FullStack/issues/143). Autorização própria para as operações administrativas da alternativa D da [#128](https://github.com/DesignArtWorks/FullStack/issues/128). Gate da [#99](https://github.com/DesignArtWorks/FullStack/issues/99). |
+| Efeito na #106 | Reavaliação individual do aceite **após a entrada em vigor** da 2.0.0, exigindo as quatro condições do CON-09, incluindo a #143 vinculada ao gate. Sem encerramento automático. |
 
 ## Prevenção e recuperação
 

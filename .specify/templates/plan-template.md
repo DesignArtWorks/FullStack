@@ -63,7 +63,7 @@ Não gerar arquivos vazios para cumprir ritual. Apoio complementa, não substitu
 | CON-06 | <contratos/comunicações/health> | PENDING | <ação> |
 | CON-07 | <UX/acessibilidade/claims> | PENDING | <ação> |
 | CON-08 | <IDs/testes/gates> | PENDING | <ação> |
-| CON-09 | <branch/commits/PR/checks> | PENDING | <ação> |
+| CON-09 | <branch/commits/PR/checks; destino de encerramento (develop com aceite técnico ou entrega oficial) e aprovação das três áreas, se aplicável> | PENDING | <ação> |
 
 Resultados: PASS, FAIL, PENDING ou N/A justificado. Repetir antes do PR. Não autorizar violação numa tabela de exceções; corrigir desenho ou propor emenda separada.
 
@@ -111,6 +111,6 @@ Head revisado / data: <SHA real / data>; responsável: <nome>. Preencher novamen
 | CON-06 | <contratos/comunicações/OpenAPI> | PENDING | <ação> |
 | CON-07 | <UX/acessibilidade/claims> | PENDING | <ação> |
 | CON-08 | <matriz, testes/verificações e gates> | PENDING | <ação> |
-| CON-09 | <base, commits/push, escopo e controles PR> | PENDING | <ação> |
+| CON-09 | <base, commits/push, escopo e controles PR; obrigações posteriores vinculadas ao gate, se houver aceite técnico em develop> | PENDING | <ação> |
 
 N/A exige motivo explícito por princípio. Separar revisão local, CI e merge; pendência externa não pode virar PASS por ausência de execução.
