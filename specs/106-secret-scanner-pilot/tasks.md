@@ -229,3 +229,22 @@ O [#135](https://github.com/DesignArtWorks/FullStack/pull/135) foi fechado sem m
 | CON-09 histórico | FAIL preservado. A [#144](https://github.com/DesignArtWorks/FullStack/issues/144) acompanha a decisão formal. Nenhuma emenda ou dispensa aprovada. |
 
 Em 21/12, a [regra de develop](https://github.com/DesignArtWorks/FullStack/settings/branches) exigia PR, branch atualizada, resolução de conversas e CI / Required Gate. Bypass, force push e exclusões estavam desabilitados. A opção de exigir aprovações formais estava desmarcada. A restauração não apaga o incidente de 08/10. Permanecem os bloqueios de governança e a separação da #128.
+
+## T017 · Aceite técnico em develop pelo CON-09 2.0.0 · 22/12/2026
+
+Constituição 2.0.0 vigente desde o merge do [PR #156](https://github.com/DesignArtWorks/FullStack/pull/156). Reavaliação expressa deste caso anterior registrada na [#106](https://github.com/DesignArtWorks/FullStack/issues/106).
+
+| Condição | Estado | Evidência |
+| --- | --- | --- |
+| 1. Destino `develop` aprovado por Produto, Arquitetura e Segurança | Atende | Wemerson respondeu “Confirmo” em 22/12/2026 à pergunta “Confirma que a #106 encerra o escopo técnico em develop (condição 1)?”, reavaliando PROV-MAIN001 de 09/10 |
+| 2. Critérios técnicos | Atende | US1 em #124; US2 offline em #142 (17/17, CI 8/8); Secret Protection e Push Protection ativas (T012) |
+| 3. Obrigações posteriores vinculadas | Atende | T011 (rotação) na [#143](https://github.com/DesignArtWorks/FullStack/issues/143), sub-issue da #99, responsável Wemerson, marco antes do gate final, efeito bloqueante |
+| 4. Falha histórica | Atende | FAIL de 08/10 mantido com prevenção ([#144](https://github.com/DesignArtWorks/FullStack/issues/144), T006) |
+
+**Aceite técnico em develop, produção pendente.** Bloqueios ativos: [#143](https://github.com/DesignArtWorks/FullStack/issues/143) (rotação), [#128](https://github.com/DesignArtWorks/FullStack/issues/128) (promoção de `main`) e gate da [#99](https://github.com/DesignArtWorks/FullStack/issues/99). Este aceite não autoriza release, deploy, bypass nem redução de controles. Se alguma evidência perder validade, reabrir a #106 e revalidar.
+
+| Tarefa | Estado |
+| --- | --- |
+| T001–T010, T012–T016 | DONE |
+| T011 | Limpeza DONE; rotação transferida para a #143 como obrigação do gate |
+| T017 | DONE |
