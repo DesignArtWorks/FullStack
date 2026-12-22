@@ -1,9 +1,11 @@
 import os
 import sys
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, os.path.dirname(__file__))
-from check_compose_exposure import evaluate  # noqa: E402
+from check_compose_exposure import evaluate, render  # noqa: E402
 
 
 def port(host_ip, published, target):
@@ -14,6 +16,19 @@ def port(host_ip, published, target):
 
 
 class ComposeExposureTest(unittest.TestCase):
+    def test_render_ignores_local_dotenv(self):
+        with TemporaryDirectory() as directory:
+            project = Path(directory)
+            compose = project / "compose.yaml"
+            compose.write_text(
+                'services:\n  frontend:\n    image: example/frontend\n'
+                '    ports: ["${FRONTEND_PORT:-3000}:3000"]\n',
+                encoding="utf-8",
+            )
+            baseline = render(str(compose))
+            (project / ".env").write_text("FRONTEND_PORT=3101\n", encoding="utf-8")
+            self.assertEqual(render(str(compose)), baseline)
+
     def test_current_policy_passes(self):
         config = {"services": {
             "postgres": {}, "redis": {"ports": []},

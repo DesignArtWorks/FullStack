@@ -41,6 +41,8 @@ def render(compose_file):
     with open(compose_file, encoding="utf-8") as handle:
         names = sorted(set(REQUIRED_VAR.findall(handle.read())))
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "HOME", "DOCKER_HOST"}}
+    # Compose otherwise loads .env even with a filtered process environment.
+    env["COMPOSE_DISABLE_ENV_FILE"] = "1"
     env.update({name: f"ci-only-{name.lower().replace('_', '-')}" for name in names})
     result = subprocess.run(
         # Render every profile so an inactive service cannot hide an exposure.
