@@ -1,0 +1,9 @@
+name: Maven dependency cache
+description: Restore or save only the Maven repository and Wrapper distributions
+inputs:
+  mode:
+    description: restore or save
+    required: true
+runs:
+  using: node24
+  main: index.mjs

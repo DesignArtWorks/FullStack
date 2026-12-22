@@ -78,9 +78,29 @@ jobs:
       - name: Require Docker
         run: docker info
 
+      - name: Test Maven retry and cache policy
+        run: |
+          python3 scripts/ci/test_maven_ci.py
+          node --test .github/actions/maven-cache/cache.test.mjs
+
+      - name: Restore Maven dependencies
+        uses: ./.github/actions/maven-cache
+        with:
+          mode: restore
+
       - name: Test and build backend artifact
         working-directory: Backend/java-app1/demo
-        run: docker run --rm -v "$PWD:/workspace" -w /workspace maven:3.9-eclipse-temurin-25 mvn -B package
+        run: |
+          mkdir -p "$HOME/.m2/repository"
+          python3 ../../../scripts/ci/maven_ci.py docker run --rm \
+            --user "$(id -u):$(id -g)" -e MAVEN_CONFIG=/tmp/.m2 -e MAVEN_OPTS=-Duser.home=/tmp \
+            -v "$HOME/.m2/repository:/repository" -v "$PWD:/workspace" -w /workspace \
+            maven:3.9-eclipse-temurin-25 mvn -B -Dmaven.repo.local=/repository package
+
+      - name: Save Maven dependencies
+        uses: ./.github/actions/maven-cache
+        with:
+          mode: save
 
   backend-integration:
     name: Backend / Integration
@@ -105,9 +125,14 @@ jobs:
       - name: Require Docker for Testcontainers
         run: docker info
 
+      - name: Restore Maven dependencies
+        uses: ./.github/actions/maven-cache
+        with:
+          mode: restore
+
       - name: Run integration tests with PostgreSQL, Redis and Flyway
         working-directory: Backend/java-app1/demo
-        run: ./mvnw -B -Dapi.version=1.44 -Pintegration test
+        run: python3 ../../../scripts/ci/maven_ci.py ./mvnw -B -Dapi.version=1.44 -Pintegration test
 
       - name: Reject skipped, empty or missing integration tests
         shell: bash
@@ -115,6 +140,11 @@ jobs:
         run: |
           python3 ../../../scripts/ci/test-integration-reports.py
           python3 ../../../scripts/ci/check-integration-reports.py target/surefire-reports
+
+      - name: Save Maven dependencies
+        uses: ./.github/actions/maven-cache
+        with:
+          mode: save
 
   frontend:
     name: Frontend / Quality and Build
@@ -214,14 +244,27 @@ jobs:
           git fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
 
+      - name: Restore Maven dependencies
+        uses: ./.github/actions/maven-cache
+        with:
+          mode: restore
+
       - name: Resolve Maven dependency graph into CycloneDX
         working-directory: Backend/java-app1/demo
         run: |
-          mkdir -p sca-output
-          chmod -R a+rwx sca-output
-          docker run --rm --cap-drop ALL --security-opt no-new-privileges \
-            -v "$PWD:/workspace" -w /workspace maven:3.9-eclipse-temurin-25 \
-            sh -c 'mvn -B --no-transfer-progress org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json -DincludeTestScope=true -DoutputDirectory=/tmp/sca-output && cp /tmp/sca-output/bom.json /workspace/sca-output/bom.json'
+          mkdir -p "$HOME/.m2/repository"
+          python3 ../../../scripts/ci/maven_ci.py docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" -e MAVEN_CONFIG=/tmp/.m2 -e MAVEN_OPTS=-Duser.home=/tmp \
+            -v "$HOME/.m2/repository:/repository" -v "$PWD:/workspace" -w /workspace \
+            maven:3.9-eclipse-temurin-25 mvn -B -Dmaven.repo.local=/repository --no-transfer-progress \
+            org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom \
+            -DoutputFormat=json -DincludeTestScope=true -DoutputDirectory=/workspace/sca-output
+          test -s sca-output/bom.json
+
+      - name: Save Maven dependencies
+        uses: ./.github/actions/maven-cache
+        with:
+          mode: save
 
       - name: Block unaccepted High and Critical vulnerabilities
         run: |
@@ -234,7 +277,7 @@ jobs:
             /repo/Backend/java-app1/demo/sca-output/bom.json
           docker run --rm -v "$PWD:/repo:ro" --entrypoint sh "$image" -c '
             set -eu
-            for target in Backend/cms-strapi Frontend/web-app3/escala; do
+            for target in Backend/cms-strapi Frontend/web-app3/escala .github/actions/maven-cache; do
               trivy fs --scanners vuln --offline-scan \
                 --severity HIGH,CRITICAL --exit-code 1 \
                 --ignorefile /repo/.trivyignore.yaml --show-suppressed \

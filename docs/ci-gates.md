@@ -12,8 +12,8 @@ A organizacao restringe o GitHub Actions a workflows e actions locais. Por isso 
 
 | Check | Comandos e garantias |
 | --- | --- |
-| `Backend / Unit and Build` | uma unica execucao `mvn -B package`, que compila, executa os testes unitarios e gera o artefato em `maven:3.9-eclipse-temurin-25` |
-| `Backend / Integration` | exige `docker info`, executa `mvn -B -Pintegration test` em Java 25 com acesso ao Docker/Testcontainers e rejeita relatorios ausentes, vazios ou com testes ignorados |
+| `Backend / Unit and Build` | executa `mvn -B package` com a política de transferência abaixo, que compila, executa os testes unitarios e gera o artefato em `maven:3.9-eclipse-temurin-25` |
+| `Backend / Integration` | exige `docker info`, executa `./mvnw -B -Dapi.version=1.44 -Pintegration test` em Java 25 com acesso ao Docker/Testcontainers e rejeita relatorios ausentes, vazios ou com testes ignorados |
 | `Frontend / Quality and Build` | `pnpm install --frozen-lockfile`, `pnpm run lint`, `pnpm run typecheck` e `pnpm run build` |
 | `CMS / Build` | `npm ci`, `npm run test:security` e `npm run build` no Strapi oficial |
 | `Security / Versioned Secret Scan` | PowerShell rastreado, controles sintéticos e Gitleaks histórico completo de develop/head PR; saída 42 bloqueia por finding, 2 por erro. US2 offline em etapa separada rejeita configuração inválida e sinaliza rotação pendente (3) |
@@ -24,6 +24,16 @@ A organizacao restringe o GitHub Actions a workflows e actions locais. Por isso 
 O perfil Maven `integration` inclui as classes em `src/test/java/**/integration`. Elas usam Testcontainers com `disabledWithoutDocker = false`, PostgreSQL real, Redis real e Flyway. O passo posterior aos testes inspeciona os relatorios Surefire e impede sucesso quando a suite de integracao nao executa de verdade.
 
 A suíte de segurança frontend executa em `Frontend / Security E2E`. Lint/typecheck/build permanecem no job de qualidade. O scanner histórico e suas limitações estão em [secret-scanning-issue-106.md](secret-scanning-issue-106.md).
+
+## Maven Central e cache · [#149](../specs/149-cache-maven/spec.md)
+
+Build, integração e geração do SBOM usam [a mesma política](../scripts/ci/maven_ci.py). Cada comando tem uma execução inicial e até duas novas tentativas com esperas de 15 e 45 segundos. O limite vale para execuções do comando, além das tentativas internas dos clientes HTTP. O erro deve indicar transferência de artefato com HTTP 429 do Maven Central ou a mensagem específica de wget/curl ao baixar a distribuição oficial do Wrapper. Esta última não informa o status HTTP. O processo transmite as saídas e devolve o código final. Não se repetem falhas de testes, compilação ou Trivy.
+
+A [action local](../.github/actions/maven-cache/action.yml) utiliza o SDK oficial @actions/cache instalado com npm ci, lockfile e scripts desabilitados. O SDK só existe na CI e seu lockfile entra na SCA. A chave exata considera plataforma, arquitetura, Java 25, job e conteúdo do POM, mvnw e configuração do Wrapper. Incrementar maven-v1 em cache.mjs ao mudar a política ou a família de imagens. O [escopo de cache do GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) limita o reuso. Um cache criado por um PR não aquece automaticamente outros PRs.
+
+Somente ~/.m2/repository e, na integração, ~/.m2/wrapper/dists são elegíveis. Não incluir settings.xml, tokens, logs ou target. Os containers Maven usam o UID do runner e montam apenas o repositório local de dependências em /repository. A restauração ocorre antes do Maven. O salvamento em caso de cache ausente ocorre após sucesso do comando e, na integração, dos relatórios. O SBOM é sempre regenerado e validado pelo Trivy. O serviço de cache é opcional. Indisponibilidade ou cache frio podem exigir downloads e um 429 persistente mantém o gate vermelho. Em regressão, invalidar a chave e reverter a integração por PR sem relaxar checks.
+
+Validação local com `python3 -B scripts/ci/test_maven_ci.py` e `node --test .github/actions/maven-cache/cache.test.mjs`. No GitHub, conferir o salvamento e a restauração em duas execuções da mesma ref e chave.
 
 ## Branch protection
 
