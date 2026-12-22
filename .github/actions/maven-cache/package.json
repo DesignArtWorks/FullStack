@@ -1,0 +1,7 @@
+{
+  "name": "escala-ci-maven-cache",
+  "private": true,
+  "dependencies": {
+    "@actions/cache": "6.2.0"
+  }
+}
