@@ -11,5 +11,6 @@
 | T005 | FR-02, FR-04 / SC-02, SC-04 | **Feito.** `main` sem trabalho exclusivo; diferença de árvore só em `config/database.ts`. 58 de 82 branches contaminadas; nenhuma tag; nenhum PR aberto. |
 | T006 | FR-03 / SC-03 | **Feito.** Alternativas A–D; recomendada D (aposentar e recriar `main`). |
 | T007 | H1 / H3 | **H1 aprovado** em 22/12/2026: Wemerson respondeu “Aprovo a D” à pergunta “Aprova a alternativa D (aposentar e recriar a main) como método para o ensaio?”. O escopo liberado é só o ensaio isolado. H3 (#144) continua PENDING, e a execução em `main` segue bloqueada. |
-| T008 | US1 | **Em andamento.** Ensaio de D em repositório descartável com dados sintéticos. |
-| T009–T013 | US1 / Polish | **BLOCKED** pela #144 (H3), pela #143 e pelo H2 do ensaio. |
+| T008 | US1 | **Feito.** Ensaio de D em repositório público descartável, só sintético. Ver [rehearsal.md](rehearsal.md). |
+| T009 | US1 / SC-02, SC-03 | **Feito no ensaio.** Nova `main` nasce protegida, CI verde, push direto e force push recusados, scanner 0 e árvore igual à `develop`; PR `develop` → `main` volta a funcionar. H2 PENDING (review humano). |
+| T010–T013 | US1 / Polish | **BLOCKED** pela #144 (H3), pela #143 e pelo H2 do ensaio. |

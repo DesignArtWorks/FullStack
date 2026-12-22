@@ -10,7 +10,7 @@ Decisões reutilizadas do corpo da #128 (PROV-MAIN001–012). Pedido de 22/12/20
 | Parada humana | Artefato | Estado |
 | --- | --- | --- |
 | H1 — escolha do método | Este plano, [inventário](inventory.md) e alternativas abaixo | **Aprovado (D)** · Wemerson, 22/12/2026, somente para ensaio |
-| H2 — após ensaio isolado | Ensaio da alternativa aprovada, comparação de árvores e scanner | Bloqueado por H1 |
+| H2 — após ensaio isolado | [rehearsal.md](rehearsal.md): ensaio de D, scanner e proteções | PENDING · Wemerson |
 | H3 — governança | Decisão da #144 sobre operações excepcionais e o FAIL de CON-09 | PENDING · Wemerson (Produto, Arquitetura, Segurança) |
 
 Commit, push ou PR deste plano não autorizam nenhuma operação remota sobre `main`.
@@ -43,7 +43,7 @@ O GitHub não abre PR entre históricos sem ancestral comum, e qualquer caminho 
 - A `main` antiga fica preservada sob outro nome até decisão explícita, o que serve de rollback sem reexpor nada além do que já está público.
 - Mesmo assim, renomear a branch padrão e mexer em proteções são operações administrativas fora do fluxo PR. Por isso D também depende de H3, e não deve ser executada antes da decisão da #144.
 
-### Pontos a validar no ensaio de D (H2)
+### Pontos validados no ensaio de D (ver [rehearsal.md](rehearsal.md))
 
 1. Em repositório de ensaio, confirmar como o GitHub trata a proteção clássica ao renomear a branch padrão (se a regra acompanha o novo nome) e garantir que a nova `main` nunca fique sem proteção.
 2. Confirmar que criar a ref `main` com proteção já ativa é aceito sem bypass e que `CI / Required Gate` roda no push de criação.
