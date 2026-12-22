@@ -14,7 +14,7 @@
   "cms.jwt": "PENDING",
   "cms.transfer": "PENDING",
   "postgres.admin": "PENDING",
-  "postgres.backend": "PENDING",
+  "postgres.backend": "ROTATED:#143",
   "postgres.cms": "PENDING",
   "redis.password": "PENDING"
 }
