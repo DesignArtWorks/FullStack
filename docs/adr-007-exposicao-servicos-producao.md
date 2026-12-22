@@ -46,6 +46,12 @@ A arquitetura de rede da [ADR-006](adr-006-infraestrutura-minima-producao-aws.md
 - Acesso a banco ocorre por ferramenta aprovada atraves de tunel temporario SSM/VPN e role de curta duracao, com auditoria. Credenciais seguem ADR-005 e nao sao copiadas para estações ou tickets.
 - Uma excecao emergencial de SG deve ter ticket/incidente, origem e porta minimas, expiracao automatica, aprovacao e revisao posterior. Ela nao substitui uma rota de produto.
 
+## Guarda automatizada do Compose de producao · #109
+
+O `docker-compose.prod.yml` publica `8080` (backend) e `1337` (Strapi) somente em `127.0.0.1`, nao publica PostgreSQL nem Redis, e deixa apenas o frontend como entrada para o reverse proxy. O check `scripts/security/check_compose_exposure.py`, executado no job `Security / Versioned Secret Scan`, impede regressao: falha se backend ou Strapi publicarem fora do loopback, se banco, cache ou servico nao previsto publicarem porta, e nunca trata erro como PASS.
+
+Essa guarda cobre o artefato versionado. Ela **nao** prova o perimetro de um ambiente real: a varredura externa e os testes de Security Group abaixo continuam obrigatorios no ambiente alvo antes do go-live.
+
 ## Testes de aceite e observabilidade
 
 Antes do go-live e a cada mudanca de rede, executar em homologacao e registrar evidencias:
