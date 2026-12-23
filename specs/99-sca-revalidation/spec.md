@@ -17,3 +17,7 @@ US1: o mantenedor precisa comprovar o estado atual das dependências; CI antigo 
 ## Limites
 
 Nenhuma mudança REST, domínio, tenant, dados, UI ou infraestrutura produtiva prevista. Não enviar secrets para serviços externos. Comunicação Slack autorizada apenas sobre resultados sanitizados; canais existentes identificados por contexto. H2/revisão continua exigida para integração. A investigação pode prosseguir enquanto decisões de outras fatias aguardam resposta.
+
+## Retomada de 23/12/2026 — eslint-config-next 16.5.2
+
+FR-005 / RN-SCA99-005, origem P07: `eslint-config-next` na mesma versão exata do `next` (16.5.2). Aceite: lock congelado instala; lint, typecheck, build e E2E passam. Sem mudança de runtime, contrato, tenant, dados ou UI.
