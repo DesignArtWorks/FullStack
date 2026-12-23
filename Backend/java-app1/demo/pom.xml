@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.0</version>
+		<version>4.1.3</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.escala</groupId>
@@ -16,12 +16,6 @@
 	<properties>
 		<java.version>25</java.version>
 		<!-- Security patch levels compatible with the Spring Boot 4.1 managed dependency lines. -->
-		<!-- CVE-2026-47884: align every Spring Framework module to the fixed BOM. -->
-		<spring-framework.version>7.0.9</spring-framework.version>
-		<jackson-2-bom.version>2.21.7</jackson-2-bom.version>
-		<jackson-bom.version>3.1.7</jackson-bom.version>
-		<netty.version>4.2.17.Final</netty.version>
-		<postgresql.version>42.7.12</postgresql.version>
 		<tomcat.version>11.0.29</tomcat.version>
 		<lombok.version>1.18.46</lombok.version>
 		<testcontainers.version>1.21.3</testcontainers.version>
