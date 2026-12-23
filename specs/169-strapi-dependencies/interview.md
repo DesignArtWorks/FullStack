@@ -1,0 +1,2 @@
+# #169 · Dossiê de 23/12/2026
+Retomada com Wemerson da #99 após a SCA da #168. PROV-01 · Na conversa, o mantenedor solicitou corrigir os três alertas do Strapi em branch isolada, com Node 22, testes, build e SCA. PROV-02 · Preservar #136 e #167 em Draft, sem merge. O pedido confirma o escopo do patch (H1). Risco principal é a compatibilidade dos consumidores CommonJS com domutils 4.1.0. Não implica aceitar vulnerabilidade ou aprovar publicação. H2 após a validação local.
