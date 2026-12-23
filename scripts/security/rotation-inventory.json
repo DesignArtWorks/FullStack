@@ -13,7 +13,7 @@
   "cms.encryption": "PENDING",
   "cms.jwt": "PENDING",
   "cms.transfer": "PENDING",
-  "postgres.admin": "PENDING",
+  "postgres.admin": "ROTATED:#143",
   "postgres.backend": "ROTATED:#143",
   "postgres.cms": "ROTATED:#143",
   "redis.password": "PENDING"
