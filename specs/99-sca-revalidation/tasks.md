@@ -28,3 +28,17 @@ Não há commit/PR desta fatia ainda. #106 e #109 não são concluídas por esta
 - FR-003. pnpm run lint (0 erros, 77 avisos), pnpm run typecheck e git diff --check passaram. O alerta do Next.js 16.4.1 interrompeu o primeiro build e o primeiro servidor da suíte E2E. Repetição sem desativar verificações passou em pnpm run build (55 páginas) e pnpm run test:e2e:ci (12/12 Chromium). O alerta persiste e pode interromper execuções limpas. pnpm audit retornou 19 moderados, 0 altos/críticos. Avaliar o patch do Next separadamente.
 - Trivy 0.74.0 fixado pela CI, DB atualizada 2026-12-18T19:11:35Z. Mesmo banco para os dois locks com dev e sem supressões. Antes 1 crítico e 2 altos (exit 1), depois zero (exit 0). Diretório completo do frontend com a política da CI também zero. Sem revalidação global do monorepo nesta fatia.
 - H2 aprovado para publicação em Draft e acompanhamento da CI, sem merge. O PR #138 continua em Draft no SHA 6d88876. A correção só alcança esse PR após integrar e atualizar a base.
+
+## Retomada de 23/12/2026 — eslint-config-next 16.5.2
+
+- [ ] T007 — FR-005: alinhar versão, regenerar lock e validar. Falta E2E.
+- [ ] T008 — FR-005: commit e PR Draft autorizados (P08); CI, revisão e merge pendentes.
+
+### Evidências T007
+
+- `pnpm install --lockfile-only --ignore-scripts` e `pnpm install --frozen-lockfile`: PASS, pnpm 10.33.3, Node 26.13.1. O lock muda apenas `eslint-config-next` e `@next/eslint-plugin-next`.
+- `pnpm lint`: PASS, 0 erros/77 avisos. `pnpm typecheck`: PASS. `NODE_ENV=production pnpm build`: PASS.
+- `pnpm test:e2e:ci`: PENDING, Chromium do Playwright 1.63.0 não instalado nesta máquina.
+- `pnpm audit`: FAIL, 1 moderado, GHSA-8g6g-w2rq-xcmc em `sanitize-html` 2.18.1 (corrigido em 2.18.2). Preexistente em develop e fora deste diff.
+- `experimental.agentUpgrade`: `"security"` já é o padrão no Next.js 16.5.2 (`config-shared.js`); configuração explícita desnecessária.
+- Loop 307 de `/login`, registrado em a2c9cb0 como bloqueio: reproduzido no build de produção com `next start --hostname 127.0.0.1`, afetando também `/`. Sem `--hostname` e com `--hostname 0.0.0.0`, `/` e `/login` respondem 200. Backend simulado; não validado em ambiente implantado.
