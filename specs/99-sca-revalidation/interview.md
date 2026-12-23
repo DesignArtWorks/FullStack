@@ -37,3 +37,9 @@ Atualizar major à força pode quebrar sessões do CMS. Advisory retirado não j
 O mantenedor pediu nesta conversa corrigir cross-spawn do frontend a partir de develop, com Node 26 e pnpm, sem tocar na #136 ou no Draft #138. Retoma o patch compatível autorizado em P01. A [CI do PR #138](https://github.com/DesignArtWorks/FullStack/actions/runs/50393302931/job/155476658063) mostrou três ocorrências em 7.0.6. H1 limitado à correção e validação. H2 antes de publicar.
 
 H2 de T-CS01. Após revisar o diff, o comparativo do Trivy e os resultados locais de 19f641a e 9c45fba, o mantenedor autorizou nesta conversa publicar a branch, abrir novo PR em Draft para develop e acompanhar a CI. Preservar #136 e #138. Nenhum merge ou aceite de risco autorizado.
+
+## Retomada de 23/12/2026 — eslint-config-next 16.5.2
+
+P07 [DECISÃO, Wemerson nesta conversa, 2026-12-23]: respondeu "Criar a branch" à proposta de alinhar `eslint-config-next` ao Next.js 16.5.2 já integrado em develop por 669c6d3 (#153). H1 limitado a esse alinhamento e às validações. H2 pendente antes de commit/PR. A branch local `security/issue-99-next-16-4-6` (a2c9cb0) foi superada e não deve ser integrada: faria downgrade do Next.js.
+
+P08 [DECISÃO, Wemerson nesta conversa, 2026-12-23]: após o resumo do diff e das validações, autorizou commit e PR em Draft para develop. Nenhum merge autorizado.

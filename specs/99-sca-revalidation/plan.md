@@ -59,3 +59,19 @@ CON-01/02 sem mudança de arquitetura. CON-03 validar a suíte de identidade. CO
 
 ### Revisão local T-CS01
 CON-01/02 preservados no diff. CON-03/05 testes E2E de identidade, BFF e isolamento aprovados. CON-04/06/07 N/A conforme escopo inicial. CON-08 evidências em tasks.md, risco residual no Next.js. CON-09 H2 aprovado para Draft após revisão de T-CS01. CI pendente. Sem integração.
+
+## Retomada de 23/12/2026 — eslint-config-next 16.5.2
+
+FR-005. Branch `security/issue-99-eslint-config-next-16-5-2`, base origin/develop b6da53f, worktree isolado. Arquivos: `package.json` e `pnpm-lock.yaml` do frontend principal e este dossiê. Rollback: reverter o commit.
+
+| Check | Resultado e evidência |
+| --- | --- |
+| CON-01 | PASS: somente o frontend principal |
+| CON-02 | N/A: dependência de desenvolvimento, sem código de aplicação |
+| CON-03 | N/A: autorização e tenant inalterados |
+| CON-04 | N/A: nenhuma regra operacional |
+| CON-05 | PASS: sem dados ou segredos no diff |
+| CON-06 | N/A: contratos inalterados |
+| CON-07 | N/A: UI inalterada |
+| CON-08 | PENDING: lint, typecheck e build PASS; E2E não executado localmente; `pnpm audit` FAIL por advisory moderado alheio ao diff |
+| CON-09 | PENDING: branch e isolamento PASS; commit e PR Draft autorizados em P08; CI, revisão e merge pendentes |
