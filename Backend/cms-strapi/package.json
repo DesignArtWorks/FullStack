@@ -41,7 +41,7 @@
   "overrides": {
     "handlebars": "4.7.10",
     "source-map-js": "1.2.2",
-    "axios": "1.20.0",
+    "axios": "1.21.0",
     "sharp": "0.35.5",
     "linkify-it": "5.0.2",
     "serialize-javascript": "7.0.3",
@@ -95,8 +95,10 @@
     "@strapi/upload@5.67.0": {
       "react-router-dom": "$react-router-dom"
     },
-    "css-select@4.3.0": {
-      "css-what": "8.1.0"
+    "renderkid@3.0.0": {
+      "css-select": "7.0.0",
+      "htmlparser2": "12.0.0",
+      "domutils": "4.1.0"
     },
     "@strapi/core@5.67.0": {
       "glob": "14.0.9"
