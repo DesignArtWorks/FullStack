@@ -3,7 +3,8 @@ package com.escala.authservice.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.dao.InvalidDataAccessResourceUsageException;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.mock.env.MockEnvironment;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -17,6 +18,7 @@ import java.time.Duration;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
@@ -37,7 +39,7 @@ class PublicEndpointProtectionServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PublicEndpointProtectionService(redisTemplate, recaptchaService);
+        service = new PublicEndpointProtectionService(redisTemplate, new RedisFailurePolicy(new MockEnvironment()), recaptchaService);
         ReflectionTestUtils.setField(service, "requireBff", true);
         ReflectionTestUtils.setField(service, "bffSharedSecret", "shared-secret");
         ReflectionTestUtils.setField(service, "contactLimit", 2);
@@ -64,6 +66,7 @@ class PublicEndpointProtectionServiceTest {
         ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.increment(anyString())).thenReturn(1L);
+        when(redisTemplate.expire(anyString(), any(Duration.class))).thenReturn(true);
         doNothing().when(recaptchaService).verifyIfProduction("token");
 
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -80,7 +83,11 @@ class PublicEndpointProtectionServiceTest {
     void rateLimitsRequestsWhenBucketIsExceeded() {
         ReflectionTestUtils.setField(service, "contactLimit", 1);
         ReflectionTestUtils.setField(service, "requireBff", false);
-        when(redisTemplate.opsForValue()).thenThrow(new InvalidDataAccessResourceUsageException("Redis indisponivel"));
+        @SuppressWarnings("unchecked")
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(values);
+        when(values.increment(anyString())).thenReturn(1L, 2L);
+        when(redisTemplate.expire(anyString(), any(Duration.class))).thenReturn(true);
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("127.0.0.1");
@@ -92,5 +99,36 @@ class PublicEndpointProtectionServiceTest {
                 () -> service.protectContact(request, "lead@example.com", "planos", "token"));
 
         assertEquals(429, exception.getStatusCode().value());
+    }
+
+    @Test
+    void rejectsBeforeRecaptchaWhenRedisTimesOut() {
+        ReflectionTestUtils.setField(service, "requireBff", false);
+        when(redisTemplate.opsForValue()).thenThrow(new QueryTimeoutException("private"));
+
+        var error = assertThrows(ResponseStatusException.class, () -> service.protectContact(
+                new MockHttpServletRequest(), "test@example.invalid", "test", "token"));
+
+        assertEquals(503, error.getStatusCode().value());
+        verify(recaptchaService, never()).verifyIfProduction(anyString());
+    }
+
+    @Test
+    void rejectsAnUnconfirmedExpiryAndRecoversWithoutRestart() {
+        ReflectionTestUtils.setField(service, "requireBff", false);
+        @SuppressWarnings("unchecked")
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(values);
+        when(values.increment(anyString())).thenReturn(1L, 2L);
+        when(redisTemplate.expire(anyString(), any(Duration.class))).thenReturn(false, true);
+        var request = new MockHttpServletRequest();
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.protectContact(request, "test@example.invalid", "test", "token"));
+
+        assertEquals(503, error.getStatusCode().value());
+        verify(recaptchaService, never()).verifyIfProduction(anyString());
+        assertDoesNotThrow(() -> service.protectContact(request, "test@example.invalid", "test", "token"));
+        verify(recaptchaService).verifyIfProduction("token");
     }
 }

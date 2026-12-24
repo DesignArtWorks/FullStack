@@ -41,6 +41,9 @@ export default defineConfig({
         Object.entries({
           ...process.env,
           API_BASE_URL: backendUrl,
+          REDIS_URL: "",
+          REDIS_HOST: "",
+          REDIS_ALLOW_MEMORY_FALLBACK: "false",
           NEXT_INTERNAL_API_BASE_URL: backendUrl,
           NEXTAUTH_URL: appUrl,
           NEXT_PUBLIC_APP_URL: appUrl,

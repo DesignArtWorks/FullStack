@@ -4,11 +4,11 @@
 
 ## Problema, ator e valor
 
-Um gestor precisa de publicação única e cada usuário deve estar sujeito aos limites comuns entre réplicas. Uma cópia de estado por processo perde essas garantias. Origem no ensaio da #143. As decisões abaixo aguardam H1.
+Um gestor precisa de publicação única e cada usuário deve estar sujeito aos limites comuns entre réplicas. Uma cópia de estado por processo perde essas garantias. Origem no ensaio da #143. H1 aprovado para a política de falhas de US1 conforme o dossiê.
 
 ## US1 · P1 · Operações protegidas durante falhas
 
-- FR-01 / SC-01. Quando não for possível obter uma decisão distribuída, interromper antes dos efeitos da operação e retornar 503 sanitizado e correlacionável. Preservar 429 para limite excedido e o conflito já definido para lock ocupado. Bloquear memória em homologação, produção e perfil ausente ou ambíguo. Propor opção explícita somente em desenvolvimento e testes. Não afetar rotas independentes.
+- FR-01 / SC-01. Quando não for possível obter uma decisão distribuída, interromper antes dos efeitos da operação e retornar 503 sanitizado e correlacionável. Preservar 429 para limite excedido e o conflito já definido para lock ocupado. Bloquear memória em homologação, produção e perfil ausente ou ambíguo. Permitir opção explícita somente em desenvolvimento e testes. Não afetar rotas independentes.
 - FR-02 / SC-02. Duas réplicas devem compartilhar contagem e expiração por janela. Garantir exclusão por recurso e tenant, inclusive em aquisição concorrente. Não liberar lock de outro titular. Testar expiração durante operação, resposta perdida e failover. Exigir salvaguarda transacional ou idempotência antes de considerar garantida a publicação única se o lock for perdido.
 - FR-04 / SC-04. Registrar indisponibilidade com métricas sem identificadores sensíveis. Verificar liveness independente e readiness degradada. Documentar erros no OpenAPI manual e no BFF. Preservar autenticação, autorização, isolamento por empresa e auditoria.
 

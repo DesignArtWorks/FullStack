@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class DistributedLockService {
     private final StringRedisTemplate redisTemplate;
+    private final RedisFailurePolicy failurePolicy;
 
     private final Map<String, Long> localLocks = new ConcurrentHashMap<>();
 
@@ -40,11 +41,14 @@ public class DistributedLockService {
             if (Boolean.TRUE.equals(acquired)) {
                 return new LockHandle(key, value, false);
             }
-            throw new IllegalStateException("Ja existe uma operacao concorrente em andamento para este recurso");
+            if (Boolean.FALSE.equals(acquired)) {
+                throw new IllegalStateException("Ja existe uma operacao concorrente em andamento para este recurso");
+            }
         } catch (DataAccessException ignored) {
-            // Fallback local para development/test quando Redis nao estiver disponivel.
+            // Only the explicit local policy below may authorize an in-process decision.
         }
 
+        failurePolicy.requireLocalFallback();
         long now = System.currentTimeMillis();
         long expiresAt = now + ttl.toMillis();
         Long existing = localLocks.putIfAbsent(key, expiresAt);

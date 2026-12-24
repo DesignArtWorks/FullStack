@@ -24,6 +24,7 @@ public class PublicEndpointProtectionService {
     private static final String EXPECTED_REQUESTED_WITH = "escala-next-bff";
 
     private final StringRedisTemplate redisTemplate;
+    private final RedisFailurePolicy failurePolicy;
     private final RecaptchaService recaptchaService;
 
     private final Map<String, LocalBucket> localBuckets = new ConcurrentHashMap<>();
@@ -131,16 +132,14 @@ public class PublicEndpointProtectionService {
     private long incrementCounter(String key, Duration window) {
         try {
             Long count = redisTemplate.opsForValue().increment(key);
-            if (count != null && count == 1L) {
-                redisTemplate.expire(key, window);
-            }
-            if (count != null) {
+            if (count != null && count > 0 && Boolean.TRUE.equals(redisTemplate.expire(key, window))) {
                 return count;
             }
         } catch (DataAccessException ignored) {
-            // Fallback local para development/test quando Redis nao estiver disponivel.
+            // Only the explicit local policy below may authorize an in-process decision.
         }
 
+        failurePolicy.requireLocalFallback();
         return incrementLocalCounter(key, window);
     }
 

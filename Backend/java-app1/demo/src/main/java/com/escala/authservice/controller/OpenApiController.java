@@ -157,8 +157,8 @@ public class OpenApiController {
         paths.put("/api/v1/auth/reset-password", pathPost(postPublic("Auth", "Redefinir senha", "Valida token de recuperacao e troca a senha do usuario.", "ResetPasswordRequest")));
         paths.put("/api/v1/auth/complete-registration", pathPost(post("Auth", "Concluir cadastro convidado", "Completa os dados de um usuario previamente convidado para uma equipe.", "CompleteRegistrationRequest")));
         paths.put("/api/v1/auth/google", pathPost(postPublic("Auth", "Autenticar com Google", "Valida idToken do Google, provisiona ou autentica o usuario e retorna tokens de acesso.", "GoogleLoginRequest")));
-        paths.put("/api/v1/public/contact", pathPost(postPublic("Marketing", "Enviar mensagem de contato", "Recebe nome, email, assunto e mensagem via formulario hexagonal e processa o envio.", "ContactRequest")));
-        paths.put("/api/v1/leads", pathPost(postPublic("Marketing", "Capturar lead comercial", "Recebe nome, email, empresa, consentimento e metadados de campanha para o fluxo de demo e relacionamento comercial.", "LeadCaptureRequest")));
+        paths.put("/api/v1/public/contact", protectedPost(postPublic("Marketing", "Enviar mensagem de contato", "Recebe nome, email, assunto e mensagem via formulario hexagonal e processa o envio.", "ContactRequest")));
+        paths.put("/api/v1/leads", protectedPost(postPublic("Marketing", "Capturar lead comercial", "Recebe nome, email, empresa, consentimento e metadados de campanha para o fluxo de demo e relacionamento comercial.", "LeadCaptureRequest")));
         paths.put("/api/v1/public/content/landing", pathGet(getPublic("Conteudo", "Consultar landing page publica", "Retorna uma landing page publica resolvida pelo backend a partir do CMS, com filtros opcionais por locale, pageKey e slug.", queryParam("locale", "Locale do conteudo, por exemplo pt-BR."), queryParam("pageKey", "Chave semantica da pagina, como home, campaign ou segment."), queryParam("slug", "Slug publico da landing page."))));
         paths.put("/api/v1/public/content/pricing-plans", pathGet(getPublic("Conteudo", "Listar planos publicos", "Retorna planos publicos de pricing publicados no CMS para o locale informado.", queryParam("locale", "Locale do conteudo, por exemplo pt-BR."))));
         paths.put("/api/v1/public/content/testimonials", pathGet(getPublic("Conteudo", "Listar depoimentos publicos", "Retorna depoimentos publicos publicados no CMS para o locale informado.", queryParam("locale", "Locale do conteudo, por exemplo pt-BR."))));
@@ -287,7 +287,7 @@ public class OpenApiController {
         paths.put("/api/v1/rebac/enums/manager-role-levels", pathGet(get("ReBAC", "Listar ManagerRoleLevel", "Lista niveis hierarquicos e seus pesos usados pelo PolicyService. Requer OWNER ou ADMIN.")));
 
         paths.put("/api/v1/schedules", pathGet(get("Escalas e Trocas", "Listar escala mensal", "Lista turnos de trabalho de um mes e ano.", queryParamRequired("year", "Ano da escala."), queryParamRequired("month", "Mes da escala, de 1 a 12."))));
-        paths.put("/api/v1/schedules/generate", pathPost(post("Escalas e Trocas", "Gerar escala mensal", "Gera escala mensal a partir das regras de planejamento e disponibilidade.", "GenerateScheduleRequest")));
+        paths.put("/api/v1/schedules/generate", protectedPost(post("Escalas e Trocas", "Gerar escala mensal", "Gera escala mensal a partir das regras de planejamento e disponibilidade.", "GenerateScheduleRequest")));
         paths.put("/api/v1/schedules/swap-requests", path(
                 get("Escalas e Trocas", "Listar solicitacoes de troca", "Lista solicitacoes de troca de escala existentes."),
                 post("Escalas e Trocas", "Solicitar troca de escala", "Cria solicitacao de troca para o usuario autenticado.", "CreateShiftSwapRequest")
@@ -317,9 +317,9 @@ public class OpenApiController {
         paths.put("/api/v1/scheduling/cycles/{id}/validate", pathPost(post("Escala Inteligente", "Validar ciclo mensal de escala", "Calcula alertas de validacao do ciclo mensal, incluindo ciclo vazio, excesso de dias trabalhados consecutivos e trabalho planejado em fim de semana ou feriado.", null, pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/alerts", pathGet(get("Escala Inteligente", "Listar alertas do ciclo", "Lista os alertas calculados para o ciclo mensal usando as atribuicoes atuais.", pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/alerts/{alertId}/acknowledge", pathPost(post("Escala Inteligente", "Registrar ciencia de alerta", "Registra ou atualiza ciencia do usuario autenticado sobre um alerta calculado do ciclo mensal.", "AcknowledgeValidationAlertRequest", pathParam("id", "UUID publico do ciclo mensal."), pathParam("alertId", "UUID calculado do alerta."))));
-        paths.put("/api/v1/scheduling/cycles/{id}/publish", pathPost(post("Escala Inteligente", "Publicar ciclo mensal de escala", "Publica o ciclo mensal quando nao houver alertas criticos pendentes de ciencia.", null, pathParam("id", "UUID publico do ciclo mensal."))));
-        paths.put("/api/v1/scheduling/cycles/{id}/rectify", pathPost(post("Escala Inteligente", "Abrir retificacao do ciclo mensal", "Move um ciclo publicado para retificacao e incrementa a versao de negocio para permitir ajustes auditaveis antes do arquivamento.", null, pathParam("id", "UUID publico do ciclo mensal."))));
-        paths.put("/api/v1/scheduling/cycles/{id}/archive", pathPost(post("Escala Inteligente", "Arquivar ciclo mensal de escala", "Arquiva um ciclo mensal publicado ou retificado, preservando historico e liberando novo ciclo ativo para o mesmo periodo.", null, pathParam("id", "UUID publico do ciclo mensal."))));
+        paths.put("/api/v1/scheduling/cycles/{id}/publish", protectedPost(post("Escala Inteligente", "Publicar ciclo mensal de escala", "Publica o ciclo mensal quando nao houver alertas criticos pendentes de ciencia.", null, pathParam("id", "UUID publico do ciclo mensal."))));
+        paths.put("/api/v1/scheduling/cycles/{id}/rectify", protectedPost(post("Escala Inteligente", "Abrir retificacao do ciclo mensal", "Move um ciclo publicado para retificacao e incrementa a versao de negocio para permitir ajustes auditaveis antes do arquivamento.", null, pathParam("id", "UUID publico do ciclo mensal."))));
+        paths.put("/api/v1/scheduling/cycles/{id}/archive", protectedPost(post("Escala Inteligente", "Arquivar ciclo mensal de escala", "Arquiva um ciclo mensal publicado ou retificado, preservando historico e liberando novo ciclo ativo para o mesmo periodo.", null, pathParam("id", "UUID publico do ciclo mensal."))));
 
         paths.put("/api/v1/check-in", pathPost(post("Ponto", "Registrar ponto", "Registra ponto do usuario autenticado validando geolocalizacao permitida e IP de origem.", "CheckInRequest")));
 
@@ -377,6 +377,15 @@ public class OpenApiController {
 
     private Map<String, Object> pathGet(Map<String, Object> operation) {
         return path(operation, null, null, null, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> protectedPost(Map<String, Object> operation) {
+        var responses = (Map<String, Object>) operation.get("responses");
+        var schema = Map.of("$ref", "#/components/schemas/ApiError");
+        responses.put("503", response("Servico temporariamente indisponivel.",
+                Map.of("content", Map.of("application/json", Map.of("schema", schema)))));
+        return pathPost(operation);
     }
 
     private Map<String, Object> pathPost(Map<String, Object> operation) {

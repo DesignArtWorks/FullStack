@@ -17,3 +17,7 @@ O ensaio local da #143 usou credenciais sintéticas. Com dois clientes e uma ins
 ## Perguntas abertas
 
 Wemerson deve confirmar em H1 quais operações devem recusar a requisição sem Redis e em quais perfis a memória é aceitável. Arquitetura e Segurança devem definir topologia, autenticação, limites de espera e garantias durante failover antes da parte dependente. O custo de negar temporariamente uma operação deve ser avaliado frente ao risco de perder limites e exclusão. H2 após a primeira fatia. A solicitação não aprova provisionamento, mudança de segredos ou promoção.
+
+## H1 · decisão posterior de Wemerson
+
+Após a abertura da #173, Wemerson aprovou nesta conversa a política proposta para a primeira fase. Spring e BFF devem recusar com 503 a operação dependente quando faltar decisão distribuída. Memória exige desenvolvimento ou teste explícito e opção ligada. Homologação, produção, ausência ou ambiguidade de perfil falham de forma segura. A implementação, os testes e o ensaio de recuperação local estão autorizados. H2, topologia, autenticação gerenciada e homologação AWS seguem pendentes.
