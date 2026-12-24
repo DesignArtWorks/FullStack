@@ -42,3 +42,22 @@ Em falha antes da decisão, HTTP 503 com código SERVICE_UNAVAILABLE, mensagem g
 ### Revisão H2
 
 CON-01, CON-02, CON-05, CON-06 e CON-08 com evidências locais da fatia. CON-03 e CON-04 aguardam resultados distribuídos, CON-07 aguarda revisão de experiência, CON-09 aguarda revisão humana e PR. Revalidar todos antes do PR.
+
+## T004 · revisão antes da segunda fatia
+
+Base a91b2bc. Ações diferentes do mesmo ciclo devem competir pelo mesmo recurso. Testar com processos reais, credenciais geradas e bancos descartáveis. A expiração da chave não pode abrir uma segunda transação de mutação. A liberação deve comparar a titularidade atomicamente. Usar a transação já existente no PostgreSQL como proteção adicional sem alterar tabelas, API ou dependências.
+
+CON-01 e CON-02 preservam autoridade do Spring. CON-03 e CON-04 exigem teste entre empresas, disputa, expiração e recuperação. CON-05 exige descarte e somente evidências agregadas. CON-06 e CON-07 preservam 409 e 503 e não mudam telas. CON-08 exige reproduzir a falha e repetir a suíte. CON-09 mantém revisão e PR pendentes. TLS, ElastiCache e promoção ficam fora desta etapa.
+
+## Execução da T004 · duas réplicas locais
+
+Usar checkout limpo sem arquivos privados, Docker Linux com imagens postgres:17, redis:7.4-alpine e maven:3.9-eclipse-temurin-25 disponíveis, Python 3, Java 25, Node 26 e pnpm. Gerar o JAR do Spring com o perfil Maven integration e o build de produção do Next antes de chamar, na raiz, `python3 -Bu scripts/security/redis-replicas.py`. O teste cria dois processos Next e dois contêineres Spring em homolog, com um PostgreSQL e um Redis autenticado exclusivos. As portas publicadas são efêmeras em loopback. A massa é sintética. O teste encerra processos, contêineres e rede no bloco de limpeza. Não executar em checkout que contenha configurações privadas.
+
+### Garantias e limites
+
+- O servidor deriva a empresa do solicitante autorizado. Publicação, retificação e arquivamento usam a mesma chave por empresa e ciclo. Geração usa empresa, ano e mês. A consulta do ciclo permanece filtrada pela empresa.
+- Dentro da transação Spring, o PostgreSQL mantém um bloqueio consultivo por recurso até commit ou rollback. O hash de 64 bits pode provocar contenção adicional por colisão. O mecanismo pressupõe o mesmo PostgreSQL e transações efetivas em todos os escritores. Chamadas isoladas fora de transação não têm essa proteção adicional.
+- A liberação no Redis compara o titular e apaga a chave na mesma operação Lua. Quando há transação, a liberação roda após a conclusão, inclusive no rollback. O cliente precisa das permissões de execução de script no ambiente gerenciado. Após morte abrupta, aguardar o TTL. Um erro de limpeza pode atrasar outra tentativa, sem autorizar exclusão indiscriminada.
+- O TTL de quatro segundos é exclusivo do ensaio. Não há mudança dos tempos padrão. A versão otimista e a verificação de estado do ciclo permanecem. Repetir a publicação do ciclo já publicado não altera a versão. Isso não constitui idempotência geral da geração mensal, de pagamentos ou de mensagens.
+- As chaves de ciclo mudam nesta fase. Evitar sobrepor réplicas antigas e novas durante mutações. Drenar operações antes de substituir a versão ou reverter por PR. Reconciliar estados no banco antes de tentar novamente. Não limpar o Redis para recuperar operações.
+- O teste de queda não substitui a homologação de ElastiCache, TLS, failover do banco ou partições de rede. A #99 continua bloqueada.

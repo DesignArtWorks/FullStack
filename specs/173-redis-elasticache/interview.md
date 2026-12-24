@@ -21,3 +21,7 @@ Wemerson deve confirmar em H1 quais operações devem recusar a requisição sem
 ## H1 · decisão posterior de Wemerson
 
 Após a abertura da #173, Wemerson aprovou nesta conversa a política proposta para a primeira fase. Spring e BFF devem recusar com 503 a operação dependente quando faltar decisão distribuída. Memória exige desenvolvimento ou teste explícito e opção ligada. Homologação, produção, ausência ou ambiguidade de perfil falham de forma segura. A implementação, os testes e o ensaio de recuperação local estão autorizados. H2, topologia, autenticação gerenciada e homologação AWS seguem pendentes.
+
+## H2 · segunda fase
+
+Wemerson aprovou os dois commits da primeira fase e pediu concorrência e recuperação com duas réplicas reais. Executar T004, incluindo a proteção de titularidade e o teste de perda da chave previsto em FR-02. Pagamento e mensageria são uma consulta de arquitetura separada, sem autorização para alterar contratos financeiros. Preservar #136 e main.

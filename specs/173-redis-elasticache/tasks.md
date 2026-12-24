@@ -6,8 +6,8 @@
 - [x] H1 · Wemerson autorizou FR-01 e a parte de FR-04 relativa à primeira fatia, testes e recuperação local.
 - [x] T002 · US1 FR-01 e FR-04 → SC-01 e SC-04. Escrever testes RED de queda, senha inválida, timeout e configuração ausente no Spring e BFF. Verificar ausência de efeitos.
 - [x] T003 · US1 FR-01 e FR-04 → SC-01 e SC-04. Implementar comportamento aprovado, atualizar contrato e provar GREEN.
-- [ ] H2 · Revisão humana da primeira fatia com diff e evidências.
-- [ ] T004 · US1 FR-02 → SC-02. Provar limites, concorrência, expiração, recuperação e isolamento em duas instâncias.
+- [x] H2 · Wemerson aprovou 40d0426 e a91b2bc na conversa e autorizou T004 em ambiente descartável.
+- [x] T004 · US1 FR-02 → SC-02. Provar limites, concorrência, expiração, recuperação e isolamento em duas instâncias.
 - [ ] T005 · US2 FR-03 → SC-03. Validar autenticação, TLS, certificado inválido e reconexão nos dois clientes.
 - [ ] T006 · FR-05 → SC-05. Testes, lint, typecheck, builds, Docker, health, Swagger/OpenAPI, SCA, scanner, CON-01 a CON-09, PR e checks.
 - [ ] T007 · Vincular resultados e rollback à #99. Manter homologação e promoção pendentes até decisões próprias.
@@ -36,3 +36,14 @@ JAR Spring em Docker Java 25 com perfil homolog, PostgreSQL 17 e Redis 7.4 desca
 3. Após recriação e reinício coordenado com credenciais compatíveis, readiness 200 e os mesmos contadores, TTL e respostas do cenário inicial. O ensaio não comprova failover automático. Nenhum acesso a AWS.
 
 H2 deve revisar este diff e a [política operacional](plan.md). Permanecem T004 a T007, incluindo telemetria operacional, teste em duas réplicas, TLS, failover real e gates remotos. Sem aceite de produção.
+
+### T004 · H2 aprovado · 23/12/2026
+
+Wemerson autorizou a segunda fase após 40d0426 e a91b2bc. FR-02 → T004 → SC-02 → DistributedLockIntegrationTest e [ensaio das réplicas](../../scripts/security/redis-replicas.py) → 975d9f87ad64a1b6f1605c9a80b838aa00c3cca1. Execução e limitações no [plano](plan.md).
+
+- RED. Retificar e arquivar o mesmo ciclo adquiriram locks simultâneos antes da correção. Em seguida, o primeiro ensaio real mostrou a chave liberada antes do flush de commit do JPA.
+- GREEN. A chave por empresa e ciclo, a proteção transacional do PostgreSQL e a liberação atômica após conclusão passaram em duas execuções completas do ensaio. Java 25, pacote com perfil integration, 214 testes, incluindo 85 de integração em 20 suítes, sem falhas, erros ou skips. Os testes de geração cobrem perda de chave com duas transações independentes e recuperação após rollback. 26 testes Python, verificação do Compose e scanner do diff de código aprovados.
+- Dois Spring em Docker e dois Next em modo de produção local. Swagger, OpenAPI e prontidão verificados. Doze contatos sintéticos em paralelo, seis respostas 200 e seis 429. Contador BFF 12 e Spring 10, ambos com expiração.
+- Duas empresas. Acesso cruzado recusado e empresa independente pôde publicar. A segunda réplica recebeu 409 durante a publicação em curso, inclusive após expirar a chave. Repetir após commit conservou a versão única no banco.
+- Interrupção da JVM durante retificação, rollback, bloqueio órfão até TTL e uma única retificação pela sobrevivente. Com Redis indisponível, arquivamento retornou 503 sem gravar. Após reconexão, arquivamento confirmado.
+- Dados sintéticos e descarte dos recursos do ensaio. Sem teste de cobrança, envio externo, AWS, alteração do Redis local ou da #136. T005 e gates remotos pendentes. Sem push, PR, merge ou promoção nesta fase.
