@@ -28,3 +28,17 @@ H1 antes de código existente. Começar por testes negativos nas duas aplicaçõ
 ## Constituição antes do PR
 
 Repetir CON-01 a CON-09 com artefatos, responsáveis e resultados reais. Pendente até revisão e implementação. Não há autorização de merge ou deploy.
+
+## Contrato executado após H1
+
+A propriedade REDIS_ALLOW_MEMORY_FALLBACK exige o valor literal true. O padrão é recusar. Spring requer exatamente um perfil ativo, development ou test. No BFF, NODE_ENV deve ser development ou test e APP_ENV, se fornecido, deve coincidir. A opção local afeta somente o processo e não é adequada para réplicas. Não usar a opção como estratégia de recuperação em homologação ou produção.
+
+Em falha antes da decisão, HTTP 503 com código SERVICE_UNAVAILABLE, mensagem genérica, status, errorId, correlationId e X-Correlation-ID. O limite excedido continua em 429 e o bloqueio ocupado mantém a regra de conflito. Consultar [evidências](tasks.md). Não repetir gravações sem reconciliar o resultado anterior.
+
+- Spring aplica a política antes de prosseguir com contato, leads, geração de escala, publicação, retificação e arquivamento. O contador exige expiração confirmada. O lock exige confirmação explícita. Perda do lock após aquisição e liberação atômica ficam em T004.
+- BFF protege contato, leads, Google, cadastro e as duas rotas de recuperação de senha. Falhas no protocolo, na autenticação ou no prazo de 700 ms interrompem a decisão. REDIS_URL prevalece sobre host e porta. Nesta fase somente redis:// com usuário padrão é suportado. rediss:// e usuários nomeados não são convertidos para conexões sem TLS.
+- Para recuperar, verificar configuração privada, credenciais e conectividade, reiniciar consumidores afetados e confirmar prontidão, contadores, expiração e rejeição de excesso. Não registrar valores de chaves ou credenciais.
+
+### Revisão H2
+
+CON-01, CON-02, CON-05, CON-06 e CON-08 com evidências locais da fatia. CON-03 e CON-04 aguardam resultados distribuídos, CON-07 aguarda revisão de experiência, CON-09 aguarda revisão humana e PR. Revalidar todos antes do PR.
