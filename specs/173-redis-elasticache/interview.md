@@ -1,0 +1,19 @@
+# Dossiê da entrevista socrática — Redis e ElastiCache
+
+[Issue #173](https://github.com/DesignArtWorks/FullStack/issues/173) · Wemerson, Produto · Codex · 23/12/2026 · EM_ENTREVISTA
+
+## Decisões e proveniência
+
+| Pergunta | Resposta e origem | Situação |
+|---|---|---|
+| O que construir? | Wemerson pediu a filha Security P1 da #99 para corrigir o fallback inseguro e preparar ElastiCache, em branch separada. | Escopo de abertura confirmado |
+| Para quem? | Gestores que geram e publicam escalas e usuários das rotas protegidas. Inferência da revisão de 0c32fd4. | Validar em H1 |
+| Como medir? | Em duas instâncias, verificar contagem comum, exclusão concorrente, ausência de efeitos sem garantia distribuída e recuperação. Proposta de Engenharia em [spec.md](spec.md). | Pendente |
+
+## Observações e riscos
+
+O ensaio local da #143 usou credenciais sintéticas. Com dois clientes e uma instância de cada aplicação, o BFF contou 11 requisições e o Spring 10, ambas com TTL. A prontidão retornou 503, mas o contato retornou 200 durante a indisponibilidade e com senha desatualizada. Neste último caso havia zero chaves. A recuperação foi comprovada após reconfiguração. A duplicação entre instâncias permanece um risco a testar. Nenhum ensaio ocorreu na AWS.
+
+## Perguntas abertas
+
+Wemerson deve confirmar em H1 quais operações devem recusar a requisição sem Redis e em quais perfis a memória é aceitável. Arquitetura e Segurança devem definir topologia, autenticação, limites de espera e garantias durante failover antes da parte dependente. O custo de negar temporariamente uma operação deve ser avaliado frente ao risco de perder limites e exclusão. H2 após a primeira fatia. A solicitação não aprova provisionamento, mudança de segredos ou promoção.
