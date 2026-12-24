@@ -27,6 +27,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ScheduleCyclePublicationServiceTest {
+    private final UUID companyId = UUID.randomUUID();
+
     @Mock
     private ScheduleCycleService scheduleCycleService;
 
@@ -48,7 +50,8 @@ class ScheduleCyclePublicationServiceTest {
     @Test
     void impedePublicacaoAntesDeGravarQuandoLockEstaIndisponivel() {
         UUID cycle = UUID.randomUUID();
-        when(distributedLockService.acquireScheduleCycleLock(cycle, "publish"))
+        when(scheduleCycleService.requireCanManage("operator@example.invalid")).thenReturn(companyId);
+        when(distributedLockService.acquireScheduleCycleLock(companyId, cycle))
                 .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
 
         var error = assertThrows(ResponseStatusException.class,
@@ -222,7 +225,8 @@ class ScheduleCyclePublicationServiceTest {
     }
 
     private void mockLock(UUID cyclePublicId, String action) {
-        when(distributedLockService.acquireScheduleCycleLock(cyclePublicId, action))
+        when(scheduleCycleService.requireCanManage("admin@escala.local")).thenReturn(companyId);
+        when(distributedLockService.acquireScheduleCycleLock(companyId, cyclePublicId))
                 .thenReturn(new DistributedLockService.LockHandle("lock:" + action, cyclePublicId.toString(), true));
     }
 }

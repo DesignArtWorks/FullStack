@@ -67,8 +67,10 @@ public class ScheduleCycleService {
         return scheduleCycleRepository.findAllByCompanyId(requester.getCompany().getId());
     }
 
-    public void requireCanManage(String email) {
-        policyService.requireCanManageSchedules(getRequester(email));
+    public UUID requireCanManage(String email) {
+        User requester = getRequester(email);
+        policyService.requireCanManageSchedules(requester);
+        return requester.getCompany().getId();
     }
 
     private User getRequester(String email) {

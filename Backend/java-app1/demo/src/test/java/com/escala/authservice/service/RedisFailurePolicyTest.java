@@ -25,7 +25,7 @@ class RedisFailurePolicyTest {
         if (optIn) env.setProperty("REDIS_ALLOW_MEMORY_FALLBACK", "true");
         var redis = mock(StringRedisTemplate.class);
         when(redis.opsForValue()).thenThrow(new QueryTimeoutException("synthetic"));
-        var service = new DistributedLockService(redis, new RedisFailurePolicy(env));
+        var service = new DistributedLockService(redis, new RedisFailurePolicy(env), mock(org.springframework.jdbc.core.JdbcTemplate.class));
         ReflectionTestUtils.setField(service, "scheduleCycleTtl", Duration.ofMinutes(1));
         return service;
     }
@@ -35,12 +35,12 @@ class RedisFailurePolicyTest {
     void localModeRequiresOptIn(String profile) {
         UUID id = UUID.randomUUID();
         var error = assertThrows(ResponseStatusException.class,
-                () -> locks(false, profile).acquireScheduleCycleLock(id, "publish"));
+                () -> locks(false, profile).acquireScheduleCycleLock(id, id));
         assertEquals(503, error.getStatusCode().value());
         var service = locks(true, profile);
-        var lock = service.acquireScheduleCycleLock(id, "publish");
+        var lock = service.acquireScheduleCycleLock(id, id);
         assertTrue(lock.localFallback());
-        assertThrows(IllegalStateException.class, () -> service.acquireScheduleCycleLock(id, "publish"));
+        assertThrows(IllegalStateException.class, () -> service.acquireScheduleCycleLock(id, id));
         service.release(lock);
     }
 
