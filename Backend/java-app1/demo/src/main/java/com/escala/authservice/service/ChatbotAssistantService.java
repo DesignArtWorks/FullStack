@@ -1,5 +1,6 @@
 package com.escala.authservice.service;
 
+import com.escala.authservice.core.ai.usecase.AiCreditGuard;
 import com.escala.authservice.entity.AiUsage;
 import com.escala.authservice.entity.Employee;
 import com.escala.authservice.entity.Sector;
@@ -9,6 +10,7 @@ import com.escala.authservice.repository.EmployeeRepository;
 import com.escala.authservice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -18,7 +20,7 @@ import java.util.UUID;
 
 /**
  * Regra do assistente de chatbot: resolve o remetente dentro da empresa de quem chama,
- * registra o uso de IA e sugere substitutos do mesmo setor.
+ * exige plano, trial e credito de IA, registra o uso e sugere substitutos do mesmo setor.
  */
 @Service
 @RequiredArgsConstructor
@@ -29,10 +31,12 @@ public class ChatbotAssistantService {
     private final EmployeeRepository employeeRepository;
     private final UserRepository userRepository;
     private final AiUsageRepository aiUsageRepository;
+    private final AiCreditGuard aiCreditGuard;
 
     public record Reply(String action, String response, List<String> suggestions) {
     }
 
+    @Transactional
     public Reply reply(UUID callerCompanyId, String senderEmail, String message) {
         String email = senderEmail != null ? senderEmail : "admin@escala.local";
         List<User> users = userRepository.findAllByEmailIgnoreCase(email).stream()
@@ -52,6 +56,7 @@ public class ChatbotAssistantService {
         List<String> suggestions = new ArrayList<>();
 
         if (employee != null && user != null) {
+            aiCreditGuard.requireAvailableCredit(user.getCompany());
             recordUsage(user, message);
 
             if (normalizedMessage.contains("troca") || normalizedMessage.contains("substitu")
