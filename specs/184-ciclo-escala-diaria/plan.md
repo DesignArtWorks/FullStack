@@ -62,7 +62,7 @@ Desligar a sincronização por configuração devolve a publicação ao comporta
 
 Desfazer uma publicação com defeito é uma operação auditada, em uma transação e sob o bloqueio de empresa e mês. Reaplicar a versão defeituosa não é recuperação.
 
-1. **Condição única.** Só pode ser desfeita a publicação vigente de um ciclo ainda `PUBLICADO` e sem nenhuma mudança posterior, de hoje em diante, em turnos ou trocas alcançados por ela. Isso inclui edição, presença, falta e troca aberta ou decidida, mesmo sem alterar o turno. Em qualquer outro caso, nada é desfeito, os motivos são listados e a correção segue por retificação e nova publicação.
+1. **Condição única.** Só pode ser desfeita a publicação vigente de um ciclo ainda `PUBLICADO` e sem nenhuma mudança posterior, de hoje em diante, nas pessoas e nos dias que ela alcançou, mesmo nos dias que deixou vazios. Isso inclui turno novo ou editado, presença, falta e troca aberta ou decidida. Também é recusada se uma troca a restaurar envolver um dia já passado. Em qualquer outro caso, nada é desfeito, os motivos são listados e a correção segue por retificação e nova publicação.
 2. **Dias passados.** Não mudam (RN-PLAN-184-02) e são listados para correção manual.
-3. **Turnos e trocas.** Os turnos criados por ela são cancelados. Os turnos e trocas que ela cancelou voltam ao status anterior, guardado no cancelamento.
+3. **Turnos e trocas, só de hoje em diante.** Os turnos criados por ela são cancelados. Os turnos e trocas que ela cancelou voltam ao status anterior, guardado no cancelamento.
 4. **Ciclo.** Volta a rascunho na primeira publicação ou a retificado quando há versão anterior, que passa a ser a vigente. A cópia defeituosa fica no histórico, marcada como desfeita. O número da próxima versão é sempre maior que o de todas as cópias guardadas, inclusive as desfeitas.
