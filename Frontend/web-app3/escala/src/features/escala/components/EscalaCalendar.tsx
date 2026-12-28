@@ -21,6 +21,7 @@ import { EscalaMonthView } from './EscalaMonthView';
 import { EscalaWeekView } from './EscalaWeekView';
 import { EscalaYearView } from './EscalaYearView';
 import { ATIVIDADE_BADGE_CLASS } from './AtividadesDoDia';
+import { VisaoCalendario } from '../utils/periodo';
 import { AtividadePublicada } from '@/core/domain/escala/escala.types';
 import { Escala } from '@/interfaces/escala/escala.interface';
 import { Holiday } from '@/interfaces/holiday.interface';
@@ -33,28 +34,25 @@ import {
   subWeeks, 
   addYears, 
   subYears,
-  startOfMonth,
-  endOfMonth,
   startOfWeek,
   endOfWeek,
   parseISO
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-type ViewType = 'month' | 'week' | 'year';
-
 interface EscalaCalendarProps {
   escalas: Escala[];
   atividades?: AtividadePublicada[];
   /** Data ISO aberta ao carregar a pagina. */
   initialDate?: string;
+  initialView?: VisaoCalendario;
   isAdmin?: boolean;
-  onDateChange?: (start: Date, end: Date) => void;
+  onDateChange?: (date: Date, view: VisaoCalendario) => void;
   onAddEvent?: () => void;
 }
 
-export function EscalaCalendar({ escalas, atividades = [], initialDate, isAdmin, onDateChange, onAddEvent }: EscalaCalendarProps) {
-  const [view, setView] = useState<ViewType>('month');
+export function EscalaCalendar({ escalas, atividades = [], initialDate, initialView = 'month', isAdmin, onDateChange, onAddEvent }: EscalaCalendarProps) {
+  const [view, setView] = useState<VisaoCalendario>(initialView);
   const [currentDate, setCurrentDate] = useState(() => (initialDate ? parseISO(initialDate) : new Date()));
   const [holidays, setHolidays] = useState<Holiday[]>([]);
 
@@ -101,26 +99,12 @@ export function EscalaCalendar({ escalas, atividades = [], initialDate, isAdmin,
     triggerDateChange(today);
   };
 
-  const handleViewChange = (nextView: ViewType) => {
+  const handleViewChange = (nextView: VisaoCalendario) => {
     setView(nextView);
     triggerDateChange(currentDate, nextView);
   };
 
-  const triggerDateChange = (date: Date, period: ViewType = view) => {
-    if (!onDateChange) return;
-    let start, end;
-    if (period === 'month') {
-      start = startOfMonth(date);
-      end = endOfMonth(date);
-    } else if (period === 'week') {
-      start = startOfWeek(date, { weekStartsOn: 1 });
-      end = endOfWeek(date, { weekStartsOn: 1 });
-    } else {
-      start = new Date(date.getFullYear(), 0, 1);
-      end = new Date(date.getFullYear(), 11, 31);
-    }
-    onDateChange(start, end);
-  };
+  const triggerDateChange = (date: Date, period: VisaoCalendario = view) => onDateChange?.(date, period);
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -178,7 +162,7 @@ export function EscalaCalendar({ escalas, atividades = [], initialDate, isAdmin,
       <div className="flex-1 overflow-auto">
         {view === 'month' && <EscalaMonthView currentDate={currentDate} escalas={escalas} atividades={atividades} isAdmin={isAdmin} holidays={holidays} />}
         {view === 'week' && <EscalaWeekView currentDate={currentDate} escalas={escalas} atividades={atividades} isAdmin={isAdmin} holidays={holidays} />}
-        {view === 'year' && <EscalaYearView currentDate={currentDate} escalas={escalas} isAdmin={isAdmin} holidays={holidays} />}
+        {view === 'year' && <EscalaYearView currentDate={currentDate} escalas={escalas} atividades={atividades} isAdmin={isAdmin} holidays={holidays} />}
       </div>
     </div>
   );

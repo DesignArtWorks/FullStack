@@ -106,12 +106,25 @@ test.describe('Contrato BFF: escala, trocas e ponto', () => {
 
     test('184: o colaborador vê o treinamento publicado e o período muda com o calendário', async ({ page }) => {
       await login(page, 'alice@tenant-a.test');
-      await page.goto('/dashboard/escala?inicio=2027-03-01&fim=2027-03-31');
+      await page.goto('/dashboard/escala?data=2027-04-15&visao=month');
 
+      // O backend simulado devolve o treinamento no primeiro dia pedido: 29/03, na grade de abril.
       await expect(page.getByRole('main').getByText('Treinamento tenant-a')).toBeVisible();
-      await page.getByRole('button', { name: 'Proximo periodo' }).click();
-      await expect(page).toHaveURL(/inicio=2027-04-01&fim=2027-04-30/);
       await expect(page.getByRole('heading', { name: /abril 2027/i })).toBeVisible();
+      await page.getByRole('button', { name: 'Proximo periodo' }).click();
+      await expect(page).toHaveURL(/data=2027-05-15&visao=month/);
+      await expect(page.getByRole('heading', { name: /maio 2027/i })).toBeVisible();
+      await expect(page.getByRole('main').getByText('Treinamento tenant-a')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Mensal' }).click();
+      await page.getByRole('menuitem', { name: 'Anual' }).click();
+      await expect(page).toHaveURL(/data=2027-05-15&visao=year/);
+      await page.reload();
+      await expect(page.getByRole('heading', { name: '2027', exact: true })).toBeVisible();
+      await expect(page.getByRole('main').getByRole('img', { name: 'Treinamento tenant-a' })).toBeVisible();
+
+      await page.goto('/dashboard/escala?data=2027-05-15&visao=week');
+      await expect(page.getByRole('button', { name: 'Semanal' })).toBeVisible();
       await expect(page.getByRole('main').getByText('Treinamento tenant-a')).toBeVisible();
     });
 
