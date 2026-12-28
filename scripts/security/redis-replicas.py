@@ -79,7 +79,8 @@ class Lab:
         self.production = render(str(ROOT / 'docker-compose.prod.yml'))['services']
         self.frontends = []
         self.password = secrets.token_hex(32)
-        self.shared = secrets.token_hex(32)
+        # Both clients need the same ephemeral BFF credential. JWT stays on Spring.
+        self.shared_env = {'INTERNAL_BFF_SHARED_SECRET': secrets.token_hex(32)}
         self.db = secrets.token_hex(32)
         self.jwt = base64.b64encode(os.urandom(64)).decode()
         self.jar, = (ROOT / 'Backend/java-app1/demo/target').glob('*.jar')
@@ -124,7 +125,7 @@ class Lab:
 
     def spring(self, role):
         env = dict(DB_HOST='pg', DB_PORT='5432', DB_NAME='lab', DB_USER='lab', DB_PASS=self.db,
-                   INTERNAL_BFF_SHARED_SECRET=self.shared, JWT_SECRET=self.jwt,
+                   **self.shared_env, JWT_SECRET=self.jwt,
                    APPLICATION_SEED_ENABLED='false', STRAPI_BASE_URL='http://127.0.0.1:1',
                    SPRING_PROFILES_ACTIVE='homolog', SCHEDULE_CYCLE_LOCK_TTL='PT4S',
                    PUBLIC_CONTACT_RATE_LIMIT='6')
@@ -153,7 +154,7 @@ class Lab:
         env = dict(PATH=os.environ['PATH'], HOME=str(self.folder), NODE_ENV='production',
                    NEXT_TELEMETRY_DISABLED='1', NEXTAUTH_SECRET=secrets.token_hex(32),
                    NEXTAUTH_URL=f'http://127.0.0.1:{port}', API_BASE_URL=f'http://127.0.0.1:{backend}',
-                   INTERNAL_BFF_SHARED_SECRET=self.shared, STRAPI_API_URL='http://127.0.0.1:1',
+                   **self.shared_env, STRAPI_API_URL='http://127.0.0.1:1',
                    NODE_EXTRA_CA_CERTS=str(self.folder / 'trusted.crt'),
                    REDIS_URL=f'rediss://bff:{self.bff}@127.0.0.1:{redis_port}')
         if self.frontends:
@@ -253,7 +254,7 @@ def transport(lab, backend):
     def verify(front, expected):
         eventually(lambda: request(backend, health)[0] == expected, 'Redis readiness')
         check(request(backend, '/actuator/health/liveness')[0] == 200, 'independent liveness')
-        check(request(backend, '/api/v1/public/contact', body, shared=lab.shared)[0] == expected,
+        check(request(backend, '/api/v1/public/contact', body, shared=lab.shared_env['INTERNAL_BFF_SHARED_SECRET'])[0] == expected,
               'Spring transport')
         check(request(front, '/api/bff/contact', body)[0] == expected, 'BFF transport')
         # Exercise the BFF counter alone so a failure downstream cannot hide acceptance.
