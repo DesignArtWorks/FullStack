@@ -2,7 +2,7 @@
 - [x] T1 R3 teste negativo, validador e contrato.
 - [x] T2 R1 Compose, modelo público, healthcheck e recriação.
 - [x] T3 R2 Spring e Next reais, contadores com TTL e recuperação.
-- [ ] T4 Revisão H2 e autorização de publicação.
+- [x] T4 Revisão H2 e publicação em Draft no PR #177.
 T1–T3 implementadas em f39feb8dc0bde09d98d32e5cfab243b7ff30d2a4.
 
 ## Evidências locais
@@ -12,3 +12,15 @@ T1–T3 implementadas em f39feb8dc0bde09d98d32e5cfab243b7ff30d2a4.
 
 ## Risco e recuperação
 A autenticação é reconstruída a cada início. A recriação perde contadores e locks efêmeros. Aguardar operações em curso antes da intervenção real. Restringir arquivos privados e acesso ao daemon, pois as variáveis dos consumidores são visíveis a operadores Docker. Evitar imprimir a configuração expandida. A #173 trata o fallback em memória separadamente. Se houver divergência, pausar tráfego, sincronizar novamente a credencial privada nos três serviços e revalidar os contadores antes de retomar. Nunca restaurar acesso anônimo. A execução real exige autorização própria e evidência na #143.
+
+## Revisão do PR #177
+- [x] T5 R4 Regressão de precedência e inicialização com arquivo sintético conflitante.
+- [x] T6 R5 Teste de seleção do daemon e ensaio descartável.
+T5 e T6 implementadas em 673a39cb817c910efca3d23c0c6a4653b491fe0b.
+
+Ambas as regressões falharam antes das respectivas correções. Após os ajustes, Maven package com Java 25 passou com 124 testes sem skips, e a descoberta Python de scripts/security passou com 28 testes. Sintaxe do script validada por sh -n.
+
+- T5. AuthServiceApplicationTest cobre prioridade de JVM e ambiente, valor vazio e fallback com aspas. Imagem local escala-backend:production com JAR recompilado e .env sintético conflitante montados somente para leitura. Readiness, Swagger, OpenAPI e sessão Next responderam 200. As duas séries de T3 repetiram os resultados de HTTP, contadores e TTL, inclusive após recriação do Redis.
+- T6. test_redis_auth.py verificou o encaminhamento de host, configuração, TLS e agente SSH e a exclusão de variáveis da aplicação e Compose com CLI simulada. test-redis-auth.sh passou com DOCKER_HOST explícito no socket local e variáveis conflitantes sintéticas. Duas rodadas NOAUTH/PONG. Sem ensaio em daemon remoto real.
+
+O ambiente explícito agora prevalece para todas as chaves lidas pelo inicializador. Em caso de divergência, verificar variáveis exportadas e opções JVM antes de restaurar configuração privada válida. Reverter por PR se necessário, mantendo a autenticação. O bloqueio de SCA da execução 52196789810 sobre jjwt-impl é independente destas alterações.
