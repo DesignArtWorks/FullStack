@@ -1,0 +1,25 @@
+# Tarefas — #181
+
+- [x] T001 · FR-01. Teste HTTP em PostgreSQL real, com falha antes da correção.
+- [x] H1 · Wemerson aprovou filtro, empresa em turnos e trocas e RLS (28/12/2026).
+- [x] T002 · FR-01, FR-05. Escopo por sessão Hibernate.
+- [x] T003 · FR-02, FR-06. `V2026122801` e entidades.
+- [x] T004 · FR-03, FR-04. `V2026122802`, usuário de execução e verificação na subida.
+- [x] T005 · FR-01 a FR-06. Suíte completa e ensaio de atualização de um banco local anterior.
+- [ ] H2 · Revisão humana do diff.
+- [ ] T006 · Envio da branch, PR para `develop` e CI.
+
+| Requisito | Verificação |
+| --- | --- |
+| FR-01, FR-05 | `TenantFilterHttpIntegrationTest`, `CrossTenantIsolationMatrixIntegrationTest` |
+| FR-02, FR-03, FR-04 | `TenantRowLevelSecurityIntegrationTest` |
+| FR-06 | `TenantCompanyMigrationIntegrationTest` |
+
+## Evidência local, 28/12/2026
+
+- Maven em Java 25 com perfil `integration`: 241 testes, sem falhas, erros ou ignorados.
+- Banco criado pela versão 2cb6388 e atualizado pelo roteiro da ADR-010: migrações aplicadas, turno preenchido, health, Swagger e OpenAPI 200, login e consulta de funcionários e escalas 200. O backend rodou com `spring-boot:run` na imagem base oficial `maven:3.9-eclipse-temurin-25`, sem construir a imagem do projeto.
+- Backend recusou subir com o dono das tabelas.
+- 29 testes Python de segurança e verificação do Compose de produção aprovados.
+
+Pendências: rotação da credencial `postgres.runtime` no inventário e medição de desempenho. Em desenvolvimento, `DataInitializer` registra aviso ao tentar criar o gatilho de capacidade, pois o usuário de execução não tem DDL; a #199 leva o gatilho para o Flyway.

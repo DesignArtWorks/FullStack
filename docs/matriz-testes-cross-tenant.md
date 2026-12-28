@@ -26,6 +26,7 @@ Esta matriz e o contrato de regressao do isolamento multi-tenant. Todo recurso n
 | Configuracoes da empresa | tenant atual | tenant atual | tenant atual | n/a | empresa | administracao explicita | `CompanyService`/`TenantContextTest` |
 | Billing | por `companyId` | por `companyId` | webhook por ID externo | n/a | empresa | operacao de sistema | `BillingServiceTest` e filtro Hibernate |
 | Uso de IA | contagem por empresa | n/a | append-only | n/a | usuario/empresa | metrica global explicita | `BillingServiceTest` e filtro Hibernate |
+| Consulta sem `companyId` e SQL nativo | sim | sim | sim | sim | chaves compostas | escopo explicito | `TenantFilterHttpIntegrationTest` e `TenantRowLevelSecurityIntegrationTest` |
 
 `sim` significa que existe um caminho tenant-aware no codigo e ao menos uma regressao automatizada na suite indicada. Operacoes que nao fazem parte do contrato atual ficam como `n/a`; quando forem introduzidas, a matriz e os testes devem ser ampliados no mesmo pull request.
 

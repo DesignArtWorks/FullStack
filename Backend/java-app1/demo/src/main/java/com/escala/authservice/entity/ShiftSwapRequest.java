@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.time.OffsetDateTime;
 
 @Entity
+@org.hibernate.annotations.Filter(name = "tenantFilter", condition = "company_id = :tenantId")
 @Table(
         name = "shift_swap_requests",
         indexes = {
@@ -28,6 +29,11 @@ public class ShiftSwapRequest {
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     @GeneratedValue
     private UUID id;
+
+    /** Empresa gravada na criacao; nao acompanha mudancas posteriores. */
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "company_id", nullable = false, updatable = false)
+    private Company company;
 
     @ManyToOne(optional = false)
     private Employee requester;
@@ -52,4 +58,11 @@ public class ShiftSwapRequest {
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
     private OffsetDateTime decidedAt;
+
+    @PrePersist
+    void deriveCompany() {
+        if (company == null && originalShift != null) {
+            company = originalShift.getCompany();
+        }
+    }
 }

@@ -55,7 +55,8 @@ Isso foi introduzido porque o frontend estava tentando chamar o backend e o Stra
 - `application.yml` nao deve mais conter fallback versionado para `JWT_SECRET`, `STRAPI_BASE_URL`, banco ou Redis
 - credenciais JWT e integracoes externas ficam fora da imagem
 - o backend expoe `GET /actuator/health` para readiness local
-- `SPRING_PROFILES_ACTIVE=development` e o profile que preserva `ddl-auto=update`; fora dele a regra padrao e `validate` + Flyway
+- `DB_USER` e o usuario de execucao, sujeito a RLS; `DB_MIGRATION_USER` e o dono das tabelas e serve somente ao Flyway. Atualizacao de banco local existente: [ADR-010](adr-010-rls-isolamento-tenant.md)
+- todos os profiles usam `ddl-auto=validate` + Flyway
 
 ### Redis
 

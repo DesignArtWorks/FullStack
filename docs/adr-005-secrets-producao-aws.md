@@ -25,7 +25,7 @@ O runtime alvo e AWS com ECS Fargate para frontend Next.js, backend Spring Boot,
 
 | Grupo | Exemplos de variaveis | Armazenamento | Consumidor autorizado | Rotacao |
 | --- | --- | --- | --- | --- |
-| Banco Escala | `DB_USER`, `DB_PASS`, URL/host privado | Secrets Manager; integrar rotacao RDS quando suportado | task Spring Boot e job de migracao | 90 dias ou incidente |
+| Banco Escala | `DB_USER`, `DB_PASS`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASS`, URL/host privado | Secrets Manager; integrar rotacao RDS quando suportado | task Spring Boot e job de migracao | 90 dias ou incidente |
 | Banco Strapi | `DATABASE_USERNAME`, `DATABASE_PASSWORD` | Secrets Manager | task Strapi e job de migracao CMS | 90 dias ou incidente |
 | Autenticacao | `JWT_SECRET`, `NEXTAUTH_SECRET`, `INTERNAL_BFF_SHARED_SECRET` | Secrets Manager | backend; BFF somente quando estritamente necessario | 90 dias, com janela de chaves dupla |
 | Google/OAuth | `GOOGLE_CLIENT_SECRET` | Secrets Manager | BFF ou backend responsavel pelo callback | no provedor e no secret ao menos a cada 180 dias |

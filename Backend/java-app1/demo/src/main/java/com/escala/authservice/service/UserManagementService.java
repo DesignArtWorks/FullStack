@@ -7,6 +7,7 @@ import com.escala.authservice.entity.Role;
 import com.escala.authservice.entity.User;
 import com.escala.authservice.repository.RoleRepository;
 import com.escala.authservice.repository.UserRepository;
+import com.escala.authservice.security.TenantAccessScope;
 import com.escala.authservice.security.authorization.IamAuthorizationPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -74,7 +75,8 @@ public class UserManagementService {
         if (userRepository.existsByCompanyIdAndUsernameIgnoreCaseAndIdNot(user.getCompany().getId(), username, user.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username already exists in this company");
         }
-        if (userRepository.existsByEmailIgnoreCaseAndIdNot(email, user.getId())) {
+        // E-mail e verificado em todas as empresas; devolve somente existencia.
+        if (TenantAccessScope.callAsSystem(() -> userRepository.existsByEmailIgnoreCaseAndIdNot(email, user.getId()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email already exists");
         }
 

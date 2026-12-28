@@ -8,6 +8,7 @@ import com.escala.authservice.repository.CompanyRepository;
 import com.escala.authservice.repository.EmployeeRepository;
 import com.escala.authservice.repository.RoleRepository;
 import com.escala.authservice.repository.UserRepository;
+import com.escala.authservice.security.TenantAccessScope;
 import com.escala.authservice.service.CompanyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +36,7 @@ public class DataInitializer {
     @Bean
     @ConditionalOnProperty(prefix = "application.seed", name = "enabled", havingValue = "true", matchIfMissing = true)
     CommandLineRunner seedDevelopmentData() {
-        return args -> {
+        return args -> TenantAccessScope.callAsSystem(() -> {
             createTriggers();
 
             for (String roleName : List.of("ADMIN", "MANAGER", "USER", "OWNER", "LEAD", "MARKETING", "MANAGER_DIRETOR", "MANAGER_GERENTE", "MANAGER_COORDENADOR", "MANAGER_SUPERVISOR")) {
@@ -142,7 +143,8 @@ public class DataInitializer {
                             .active(true)
                             .company(company)
                             .build()));
-        };
+            return null;
+        });
     }
 
     private void createTriggers() {

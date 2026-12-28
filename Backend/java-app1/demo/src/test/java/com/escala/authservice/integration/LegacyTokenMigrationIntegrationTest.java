@@ -18,6 +18,7 @@ class LegacyTokenMigrationIntegrationTest {
     @Test
     void forwardMigrationRevokesRecoverableTokensAndPreservesHashOnlyTokens() {
         Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+                .placeholders(java.util.Map.of("runtime_role", POSTGRES.getUsername()))
                 .target("2026070101").load().migrate();
         JdbcTemplate db = new JdbcTemplate(new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
@@ -45,7 +46,8 @@ class LegacyTokenMigrationIntegrationTest {
                     ?, 'abcdef', ?, CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END)
                     """, id, hash, plaintext, i == 2);
         }
-        Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()).load().migrate();
+        Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+                .placeholders(java.util.Map.of("runtime_role", POSTGRES.getUsername())).load().migrate();
         assertThat(db.queryForObject("""
                 SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public'
                 AND table_name IN ('team_invitations', 'password_reset_tokens') AND column_name = 'token'
