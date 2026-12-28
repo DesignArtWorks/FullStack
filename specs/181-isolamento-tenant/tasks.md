@@ -21,5 +21,6 @@
 - Banco criado pela versão 2cb6388 e atualizado pelo roteiro da ADR-010: migrações aplicadas, turno preenchido, health, Swagger e OpenAPI 200, login e consulta de funcionários e escalas 200. O backend rodou com `spring-boot:run` na imagem base oficial `maven:3.9-eclipse-temurin-25`, sem construir a imagem do projeto.
 - Backend recusou subir com o dono das tabelas.
 - 29 testes Python de segurança e verificação do Compose de produção aprovados.
+- Repetição sobre `develop` 9e7e99d: 260 testes, 30 deles de isolamento. Dois casos de `PlanStateFreshnessIntegrationTest` falharam porque o auxiliar gravava em outra thread, sem empresa; o auxiliar passou a usar a conexão do dono e a classe foi aprovada na nova execução.
 
 Pendências: rotação da credencial `postgres.runtime` no inventário e medição de desempenho. Em desenvolvimento, `DataInitializer` registra aviso ao tentar criar o gatilho de capacidade, pois o usuário de execução não tem DDL; a #199 leva o gatilho para o Flyway.
