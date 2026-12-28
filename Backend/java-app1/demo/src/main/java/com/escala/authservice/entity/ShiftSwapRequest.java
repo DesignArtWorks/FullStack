@@ -5,7 +5,9 @@ import org.hibernate.annotations.UuidGenerator;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -36,6 +38,22 @@ public class ShiftSwapRequest {
     private WorkShift originalShift;
 
     private LocalDate compensationDate;
+
+    /** Turno criado ao aprovar a troca. */
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    private WorkShift compensationShift;
+
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    private ScheduleCyclePublication cancelledByPublication;
+
+    @Enumerated(EnumType.STRING)
+    private SwapStatus statusBeforeCancellation;
+
+    private String cancellationReason;
 
     @Version
     private Long version;

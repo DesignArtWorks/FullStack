@@ -310,14 +310,14 @@ public class OpenApiController {
                 get("Escala Inteligente", "Listar atribuicoes do ciclo", "Lista as atribuicoes diarias do ciclo mensal usando o UUID publico do ciclo.", pathParam("id", "UUID publico do ciclo mensal.")),
                 null,
                 null,
-                patch("Escala Inteligente", "Substituir atribuicoes do ciclo", "Substitui de forma idempotente as atribuicoes diarias de um ciclo em rascunho ou validacao.", "CycleAssignmentsRequest", pathParam("id", "UUID publico do ciclo mensal.")),
+                patch("Escala Inteligente", "Substituir atribuicoes do ciclo", "Substitui de forma idempotente as atribuicoes diarias de um ciclo em rascunho, validacao ou retificacao. O horario padrao vale para os dias de trabalho sem ajuste proprio.", "CycleAssignmentsRequest", pathParam("id", "UUID publico do ciclo mensal.")),
                 null
         ));
         paths.put("/api/v1/scheduling/cycles/{id}/counters", pathGet(get("Escala Inteligente", "Calcular contadores do ciclo", "Calcula dias trabalhados, descansos, ausencias, neutros e minutos previstos por colaborador no ciclo.", pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/validate", pathPost(post("Escala Inteligente", "Validar ciclo mensal de escala", "Calcula alertas de validacao do ciclo mensal, incluindo ciclo vazio, excesso de dias trabalhados consecutivos e trabalho planejado em fim de semana ou feriado.", null, pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/alerts", pathGet(get("Escala Inteligente", "Listar alertas do ciclo", "Lista os alertas calculados para o ciclo mensal usando as atribuicoes atuais.", pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/alerts/{alertId}/acknowledge", pathPost(post("Escala Inteligente", "Registrar ciencia de alerta", "Registra ou atualiza ciencia do usuario autenticado sobre um alerta calculado do ciclo mensal.", "AcknowledgeValidationAlertRequest", pathParam("id", "UUID publico do ciclo mensal."), pathParam("alertId", "UUID calculado do alerta."))));
-        paths.put("/api/v1/scheduling/cycles/{id}/publish", protectedPost(post("Escala Inteligente", "Publicar ciclo mensal de escala", "Publica o ciclo mensal quando nao houver alertas criticos pendentes de ciencia.", null, pathParam("id", "UUID publico do ciclo mensal."))));
+        paths.put("/api/v1/scheduling/cycles/{id}/publish", protectedPost(post("Escala Inteligente", "Publicar ciclo mensal de escala", "Publica o ciclo mensal quando nao houver alertas criticos pendentes de ciencia e grava a escala diaria de hoje em diante. Edicoes manuais sao substituidas e trocas ainda nao cumpridas sao canceladas. Responde 409 quando falta horario, uma regra de jornada e violada ou a pessoa ja esta em outro ciclo publicado no mesmo dia.", null, pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/rectify", protectedPost(post("Escala Inteligente", "Abrir retificacao do ciclo mensal", "Move um ciclo publicado para retificacao e incrementa a versao de negocio para permitir ajustes auditaveis antes do arquivamento.", null, pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/archive", protectedPost(post("Escala Inteligente", "Arquivar ciclo mensal de escala", "Arquiva um ciclo mensal publicado ou retificado, preservando historico e liberando novo ciclo ativo para o mesmo periodo.", null, pathParam("id", "UUID publico do ciclo mensal."))));
 
@@ -755,10 +755,14 @@ public class OpenApiController {
                                         "employeeId", Map.of("type", "string", "format", "uuid", "example", "11111111-1111-1111-1111-111111111111"),
                                         "date", Map.of("type", "string", "format", "date", "example", "2026-06-01"),
                                         "legendCode", Map.of("type", "string", "example", "T"),
-                                        "modality", Map.of("type", "string", "enum", List.of("PRESENCIAL", "REMOTO"), "example", "PRESENCIAL")
+                                        "modality", Map.of("type", "string", "enum", List.of("PRESENCIAL", "REMOTO"), "example", "PRESENCIAL"),
+                                        "startTime", timeSchema("08:00:00"),
+                                        "endTime", timeSchema("17:00:00")
                                 )
                         )
                 ));
+                properties.put("defaultStartTime", timeSchema("08:00:00"));
+                properties.put("defaultEndTime", timeSchema("17:00:00"));
                 break;
             case "AcknowledgeValidationAlertRequest":
                 properties.put("reason", Map.of("type", "string", "example", "Ciente do risco e cobertura confirmada pela operacao."));
@@ -1056,6 +1060,21 @@ public class OpenApiController {
                 properties.put("archivedBy", Map.of("type", "string", "example", "admin@escala.local"));
                 properties.put("createdAt", Map.of("type", "string", "format", "date-time"));
                 properties.put("updatedAt", Map.of("type", "string", "format", "date-time"));
+                properties.put("defaultStartTime", timeSchema("08:00:00"));
+                properties.put("defaultEndTime", timeSchema("17:00:00"));
+                properties.put("publication", Map.of(
+                        "type", "object",
+                        "nullable", true,
+                        "description", "Efeito na escala diaria. Preenchido so na resposta da publicacao.",
+                        "properties", Map.of(
+                                "businessVersion", Map.of("type", "integer", "example", 1),
+                                "effectiveFrom", Map.of("type", "string", "format", "date", "example", "2026-06-01"),
+                                "createdShifts", Map.of("type", "integer", "example", 20),
+                                "cancelledShifts", Map.of("type", "integer", "example", 3),
+                                "cancelledSwaps", Map.of("type", "integer", "example", 1),
+                                "keptSwaps", Map.of("type", "integer", "example", 0)
+                        )
+                ));
                 break;
             case "CycleAssignmentResponse":
                 properties.put("id", Map.of("type", "string", "format", "uuid", "example", "44444444-4444-4444-4444-444444444444"));
@@ -1067,6 +1086,8 @@ public class OpenApiController {
                 properties.put("legendImpact", Map.of("type", "string", "example", "WORKED"));
                 properties.put("plannedMinutes", Map.of("type", "integer", "example", 480));
                 properties.put("modality", Map.of("type", "string", "example", "PRESENCIAL"));
+                properties.put("startTime", timeSchema("08:00:00"));
+                properties.put("endTime", timeSchema("17:00:00"));
                 break;
             case "CycleCounterResponse":
                 properties.put("employeeId", Map.of("type", "string", "format", "uuid", "example", "11111111-1111-1111-1111-111111111111"));
@@ -1116,6 +1137,10 @@ public class OpenApiController {
 
     private Map<String, Object> queryParamRequired(String name, String description) {
         return parameter(name, "query", description, true);
+    }
+
+    private Map<String, Object> timeSchema(String example) {
+        return Map.of("type", "string", "format", "time", "example", example);
     }
 
     private Map<String, Object> uuidSchema() {

@@ -22,6 +22,7 @@ public class ScheduleCyclePublicationService {
     private final ScheduleCycleRepository scheduleCycleRepository;
     private final CurrentUserService currentUserService;
     private final DistributedLockService distributedLockService;
+    private final CycleShiftPublicationService cycleShiftPublicationService;
 
     @Transactional
     public ScheduleCycle publish(String email, UUID cyclePublicId) {
@@ -44,10 +45,18 @@ public class ScheduleCyclePublicationService {
             }
 
             User requester = currentUserService.requireCurrentUser(email);
-            cycle.setStatus(ScheduleCycleStatus.PUBLICADO);
-            cycle.setPublishedAt(OffsetDateTime.now());
-            cycle.setPublishedBy(requester);
-            return scheduleCycleRepository.save(cycle);
+            // Compartilha o bloqueio da geracao automatica: as duas gravam a escala do mesmo mes (FR-011).
+            DistributedLockService.LockHandle monthLock = distributedLockService.acquireScheduleGenerationLock(
+                    companyId, cycle.getYear(), cycle.getMonth());
+            try {
+                cycleShiftPublicationService.publishShifts(cycle, requester);
+                cycle.setStatus(ScheduleCycleStatus.PUBLICADO);
+                cycle.setPublishedAt(OffsetDateTime.now());
+                cycle.setPublishedBy(requester);
+                return scheduleCycleRepository.save(cycle);
+            } finally {
+                distributedLockService.release(monthLock);
+            }
         } finally {
             distributedLockService.release(lockHandle);
         }

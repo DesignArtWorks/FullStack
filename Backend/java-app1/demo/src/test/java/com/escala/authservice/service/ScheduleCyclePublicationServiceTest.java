@@ -44,6 +44,9 @@ class ScheduleCyclePublicationServiceTest {
     @Mock
     private DistributedLockService distributedLockService;
 
+    @Mock
+    private CycleShiftPublicationService cycleShiftPublicationService;
+
     @InjectMocks
     private ScheduleCyclePublicationService service;
 
@@ -92,6 +95,7 @@ class ScheduleCyclePublicationServiceTest {
         assertEquals(ScheduleCycleStatus.PUBLICADO, published.getStatus());
         assertEquals(requester, published.getPublishedBy());
         assertNotNull(published.getPublishedAt());
+        verify(cycleShiftPublicationService).publishShifts(cycle, requester);
     }
 
     @Test
@@ -104,6 +108,7 @@ class ScheduleCyclePublicationServiceTest {
         ScheduleCycle published = service.publish("admin@escala.local", cyclePublicId);
 
         assertEquals(ScheduleCycleStatus.PUBLICADO, published.getStatus());
+        verify(cycleShiftPublicationService, never()).publishShifts(any(), any());
         verify(scheduleCycleRepository, never()).save(any());
     }
 

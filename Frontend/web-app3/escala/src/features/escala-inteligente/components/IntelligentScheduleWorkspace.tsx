@@ -44,6 +44,17 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
     setCellLegendCode,
     cellModality,
     setCellModality,
+    cellIsWorked,
+    cellStartTime,
+    setCellStartTime,
+    cellEndTime,
+    setCellEndTime,
+    defaultStartTime,
+    setDefaultStartTime,
+    defaultEndTime,
+    setDefaultEndTime,
+    confirmPublishOpen,
+    setConfirmPublishOpen,
     assignmentDrafts,
     copyFromEmployeeId,
     setCopyFromEmployeeId,
@@ -277,8 +288,8 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={handlePublishCycle}
-                  disabled={!cycleId || runningAction === 'publish-cycle' || pendingCriticalAlertCount > 0}
+                  onClick={() => setConfirmPublishOpen(true)}
+                  disabled={!cycleId || runningAction === 'publish-cycle' || pendingCriticalAlertCount > 0 || hasPendingAssignmentChanges}
                 >
                   {runningAction === 'publish-cycle' ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
                   Publicar ciclo
@@ -287,6 +298,9 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
                   <p className="px-1 text-xs text-muted-foreground">
                     A publicacao so e liberada quando todos os alertas criticos estiverem marcados como cientes.
                   </p>
+                )}
+                {hasPendingAssignmentChanges && (
+                  <p className="px-1 text-xs text-muted-foreground">Salve as atribuicoes antes de publicar.</p>
                 )}
                 <Button type="button" variant="outline" onClick={handleRectifyCycle} disabled={!cycleId || runningAction === 'rectify-cycle'}>
                   {runningAction === 'rectify-cycle' ? <Loader2 className="size-4 animate-spin" /> : <RefreshCcw className="size-4" />}
@@ -412,6 +426,31 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
             </div>
             <div className="mb-4 rounded-2xl border bg-muted/25 px-4 py-3 text-xs text-muted-foreground">
               Clique em uma celula da grade para definir legenda e modalidade. O backend substitui todas as atribuicoes do ciclo em cada salvamento.
+            </div>
+            <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border px-4 py-3">
+              <div className="grid gap-2">
+                <Label htmlFor="cycle-default-start">Inicio padrao</Label>
+                <Input
+                  id="cycle-default-start"
+                  type="time"
+                  value={defaultStartTime}
+                  onChange={(event) => setDefaultStartTime(event.target.value)}
+                  disabled={!canEditAssignments}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="cycle-default-end">Fim padrao</Label>
+                <Input
+                  id="cycle-default-end"
+                  type="time"
+                  value={defaultEndTime}
+                  onChange={(event) => setDefaultEndTime(event.target.value)}
+                  disabled={!canEditAssignments}
+                />
+              </div>
+              <p className="min-w-48 flex-1 text-xs text-muted-foreground">
+                Vale para todo dia de trabalho sem horario proprio. O intervalo minimo de 1 hora e descontado da carga acima de 6 horas.
+              </p>
             </div>
             <div className="mb-6 grid gap-4 xl:grid-cols-3">
               <Card className="border-dashed shadow-none">
@@ -587,6 +626,9 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
                                   <>
                                     <span className="font-semibold">{draft.legendCode}</span>
                                     <span className="text-[10px]">{draft.modality === 'REMOTO' ? 'Remoto' : 'Presencial'}</span>
+                                    {draft.startTime && (
+                                      <span className="text-[10px]">{draft.startTime}-{draft.endTime}</span>
+                                    )}
                                   </>
                                 ) : (
                                   <>
@@ -771,6 +813,35 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
                 </SelectContent>
               </Select>
             </div>
+            {cellIsWorked && (
+              <div className="grid gap-2">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-2">
+                    <Label htmlFor="assignment-start">Inicio</Label>
+                    <Input
+                      id="assignment-start"
+                      type="time"
+                      value={cellStartTime}
+                      onChange={(event) => setCellStartTime(event.target.value)}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="assignment-end">Fim</Label>
+                    <Input
+                      id="assignment-end"
+                      type="time"
+                      value={cellEndTime}
+                      onChange={(event) => setCellEndTime(event.target.value)}
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {defaultStartTime && defaultEndTime
+                    ? `Em branco, vale o padrao do ciclo: ${defaultStartTime} as ${defaultEndTime}.`
+                    : 'Em branco, vale o padrao do ciclo, que ainda nao foi definido.'}
+                </p>
+              </div>
+            )}
           </div>
           <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
               <Button type="button" variant="outline" onClick={clearCellAssignment} disabled={!canEditAssignments}>
@@ -790,6 +861,27 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
                 Aplicar
               </Button>
             </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirmPublishOpen} onOpenChange={setConfirmPublishOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Publicar o ciclo?</DialogTitle>
+            <DialogDescription>
+              A escala diaria das pessoas deste ciclo sera substituida de hoje ate o fim do mes. Edicoes manuais serao
+              perdidas e trocas ainda nao cumpridas serao desfeitas. Dias passados e turnos ja iniciados nao mudam.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmPublishOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={handlePublishCycle}>
+              <Upload className="size-4" />
+              Publicar e substituir
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
