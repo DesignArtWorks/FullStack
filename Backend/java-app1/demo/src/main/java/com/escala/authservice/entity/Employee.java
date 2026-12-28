@@ -11,6 +11,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 @Entity
+// Grava so as colunas alteradas: uma edicao nao pode regravar "active" lido antes de uma inativacao concorrente.
+@org.hibernate.annotations.DynamicUpdate
 @org.hibernate.annotations.Filter(name = "tenantFilter", condition = "company_id = :tenantId")
 @Table(
     name = "employees",
