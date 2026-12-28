@@ -18,3 +18,8 @@ CON-01 e CON-02 PASS pelo diff restrito a Compose local, scripts e documentaçã
 CON-01 e CON-02 PASS. Ajustar inicialização Spring e script de laboratório. CON-03 e CON-07 N/A, sem alteração de dados de usuários ou UX. CON-04 a CON-06 PASS com configuração explícita prioritária, isolamento e REST intacto. CON-08 pendente das regressões T5 e T6. CON-09 H2 aprovado, PR em Draft, integração bloqueada.
 
 Revisão após T5 e T6. CON-01, CON-02, CON-04, CON-05 e CON-06 PASS pelo escopo e isolamento confirmados. CON-03 e CON-07 N/A pelos motivos anteriores. CON-08 PASS local conforme tasks.md. CON-09 pendente de CI e revisão do PR #177.
+
+## Atualização do inventário após o #177
+Base develop 6b44fcc. CON-01 e CON-02 PASS pelo escopo documental. CON-03 e CON-07 N/A sem dados de usuários, fluxos de autorização ou interface. CON-04 a CON-06 PASS pelo contrato específico da primeira configuração Redis e evidência agregada na #143. CON-08 pendente dos testes de T7. CON-09 branch dedicada, PR e CI pendentes.
+
+Revisão pré-PR do inventário. CON-01 a CON-07 mantêm os resultados anteriores desta atualização. CON-08 PASS local conforme T7. CON-09 aguarda PR e CI. A publicação desta branch não altera a configuração dos serviços.
