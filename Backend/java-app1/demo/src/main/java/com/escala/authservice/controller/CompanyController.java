@@ -76,7 +76,7 @@ public class CompanyController {
             throw new AccessDeniedException("Nao autorizado a alterar dados de outra empresa");
         }
         
-        return ResponseEntity.ok(CompanyResponse.from(companyService.update(id, request)));
+        return ResponseEntity.ok(CompanyResponse.from(companyService.update(requester, id, request)));
     }
 
     @DeleteMapping("/{id}")

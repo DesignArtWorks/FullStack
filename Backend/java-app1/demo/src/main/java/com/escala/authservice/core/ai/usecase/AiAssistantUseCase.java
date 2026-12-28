@@ -32,7 +32,8 @@ public class AiAssistantUseCase {
         // Trava a empresa: ler o consumo do mes e registrar o novo uso passam a ser atomicos.
         companyRepository.lockById(company.getId());
 
-        // 1. Validar se o plano permite IA
+        // 1. Validar se o trial esta vigente e se o plano permite IA
+        checkPlanLimitUseCase.validateTrialNotExpired(company.getPlanType(), company.getTrialExpiresAt(), OffsetDateTime.now());
         checkPlanLimitUseCase.validateFeatureAccess(company.getPlanType(), "AI_ASSISTANT");
 
         // 2. Validar créditos/limites mensais
