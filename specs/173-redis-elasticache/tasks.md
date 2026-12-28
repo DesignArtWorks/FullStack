@@ -71,3 +71,10 @@ Retomada solicitada por Wemerson. A sincronização local 0852db0 incorporou dev
 Na [primeira execução](https://github.com/DesignArtWorks/FullStack/actions/runs/52321497759) de 9738c15, seis jobs passaram e o controle PowerShell interrompeu o job de segredos antes do Gitleaks. O gate obrigatório falhou. Duas atribuições do laboratório referenciavam o mesmo valor sintético gerado em memória. Wemerson autorizou a correção e a publicação no Draft nesta conversa. O laboratório passou a construir uma única configuração compartilhada pelos clientes, com JWT restrito ao Spring. Nenhuma regra ou exceção foi alterada.
 
 Revalidação local com 29 testes Python, Compose e ensaio completo de réplicas aprovado, incluindo TLS, revogação, recuperação e contadores em production. O reCAPTCHA de produção segue na #185, filha da #99. Conferir o gate do novo SHA no PR antes de qualquer integração. T006 e T007 seguem abertas.
+
+### FR-04 → SC-04 · validação antes da atualização do Draft #186
+
+RED para ausência de contagem no Spring e no BFF. GREEN em PublicEndpointProtectionServiceTest, RedisFailurePolicyTest e redis-counter.spec.ts. Sem novo endpoint ou alteração de resposta pública. O OpenAPI manual e o contrato BFF de 503 foram mantidos.
+Java 25, Maven integration clean package, 223 testes sem falhas, erros ou skips. Python 29. Node 26, build, typecheck e lint sem erros, 77 avisos. Dois casos Playwright de contrato e isolamento tiveram Failed to fetch na primeira tentativa. Reexecução integral sem retries passou 22/22. Trivy sem HIGH ou CRITICAL bloqueante nos quatro alvos. Ensaio descartável de réplicas aprovado com Swagger e OpenAPI local, prontidão 503, liveness 200, autenticação, TTL, recuperação e isolamento. Sem provisionamento ou envio ao Google.
+
+Constitution Check antes do push. CON-01/02 mantêm serviços e adaptadores. CON-03/04 verificados em T004/T005 e repetidos. CON-05 dimensões fixas cobertas por testes. CON-06 erros e contratos preservados. CON-07 sem nova interface, revisão de experiência permanece humana. CON-08 aguarda execução remota. CON-09 Draft, sem integração ou release.

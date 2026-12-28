@@ -19,6 +19,32 @@ test('memory fallback requires opt-in and an unambiguous local mode', () => {
   }
 });
 
+test('reports bounded Redis failures without request or connection details', async () => {
+  const original = process.env;
+  const warn = console.warn;
+  const messages: string[] = [];
+  try {
+    process.env = { ...original, NODE_ENV: 'production', REDIS_URL: 'invalid' };
+    console.warn = message => messages.push(message);
+    for (let i = 0; i < 3; i++) {
+      expect(await incrementRedisBucket('tenant:fixture@example.invalid', 1000)).toBeNull();
+    }
+    expect(messages).toHaveLength(1);
+    expect(JSON.parse(messages[0])).toEqual({
+      metric: 'escala.redis.failures', service: 'bff', operation: 'rate_limit',
+      outcome: 'blocked', total: 1,
+    });
+    process.env = { ...original, NODE_ENV: 'test', APP_ENV: 'test',
+      REDIS_URL: 'invalid', REDIS_ALLOW_MEMORY_FALLBACK: 'true' };
+    expect(await incrementRedisBucket('private', 1000)).toBeNull();
+    expect(messages).toHaveLength(2);
+    expect(JSON.parse(messages[1])).toMatchObject({ outcome: 'local_fallback', total: 1 });
+  } finally {
+    process.env = original;
+    console.warn = warn;
+  }
+});
+
 test('counter refuses failed AUTH, timeout, truncated replies and missing expiry, then recovers', async () => {
   const original = process.env;
   process.env = { ...original, NODE_ENV: 'test', APP_ENV: 'test' };

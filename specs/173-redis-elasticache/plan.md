@@ -79,3 +79,17 @@ Decisão de arquitetura no dossiê. CON-01/02 preservados nos adaptadores Node T
 - Renovação planejada exige distribuir credenciais novas, substituir clientes, verificar contadores, readiness e locks e retirar as antigas, encerrando conexões preexistentes. Em incidente revogar primeiro e aceitar indisponibilidade. Não há atualização dinâmica de variáveis de ambiente.
 - Rollback por PR com drenagem e reconciliação no PostgreSQL. Usar apenas versão que mantenha TLS e bloqueio seguro. Na ausência dela, manter operações suspensas e corrigir à frente. Não recuperar segredo revogado nem repetir mutação incerta.
 - Bloqueio de publicação #99/#33. A correção do docker-compose.prod.yml substitui o Redis embutido por DNS privado e exige as duas entradas de senha. Ver [ambientes](../../docs/ambientes.md). Antes de publicar, validar o manifesto de destino, rede privada, DNS, cadeias de confiança, ACLs, métricas e failover real em homologação. Este laboratório não prova failover do ElastiCache.
+
+### FR-04 · revisão antes da fatia de telemetria
+
+CON-01/02 preservam decisões nos serviços e observação nos adaptadores. CON-03/04 mantêm autorização, bloqueios e fallback inalterados. CON-05 limita dimensões à operação e ao resultado, sem entrada do cliente. CON-06/07 preservam erros e UX existentes, sem nova rota. CON-08 exige RED/GREEN, suíte, ensaio e CI. CON-09 mantém Draft, sem merge. Engenharia valida o comportamento local e Segurança revisa o monitoramento gerenciado antes de produção.
+
+### Operação de FR-04 · indisponibilidade do Redis
+
+O Spring incrementa o contador Micrometer `escala.redis.failures` por processo. Tags fechadas `operation` e `outcome`. Um erro de transporte ou retorno inconclusivo no limite de requisições ou aquisição de lock incrementa `rate_limit` ou `lock_acquire`, com `blocked` (503) ou `local_fallback` (opt-in local). Falha de transporte na liberação após a transação usa `lock_release` e `cleanup_failed`. Conflito normal, limite atingido e perda de titularidade não são indisponibilidade. O Actuator só expõe health. Coletar os contadores por integração privada de observabilidade na homologação, sem tornar públicas as métricas.
+
+O BFF registra em stderr a primeira falha do contador e, se houver novas falhas, no máximo uma amostra por minuto por resultado e instância do módulo. Campos fixos `metric`, `service=bff`, `operation=rate_limit`, `outcome` e `total` cumulativo desde a inicialização. Calcular variações por instância antes de agregar, considerando reinícios. O último intervalo pode não aparecer se não houver outra falha. Ausência de log não comprova recuperação. Nenhum rótulo inclui URL, causa livre, chave, usuário ou tenant.
+
+Investigar qualquer incremento de bloqueio ou limpeza e qualquer fallback em ambiente gerenciado. Correlacionar com 503, readiness e liveness. Readiness degradada com liveness saudável pede revisão do DNS, CA, ACL, disponibilidade e latência. Não reiniciar automaticamente todas as réplicas. Pausar mutações afetadas, aguardar TTL e reconciliar o PostgreSQL. Validar recuperação com readiness e operação sintética controlada antes de retomar tráfego. Manter bloqueados os casos de resultado incerto até reconciliação. Não remover locks de terceiros ou desativar TLS.
+
+O laboratório testa degradação do Spring e o comportamento do BFF por requisição. A rota de saúde do Next verifica somente o processo. Coleta externa, alarmes e failover gerenciado devem ser comprovados em #33/#99.

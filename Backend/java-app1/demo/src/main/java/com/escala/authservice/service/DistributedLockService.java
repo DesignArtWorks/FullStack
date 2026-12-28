@@ -72,7 +72,7 @@ public class DistributedLockService {
             // Only the explicit local policy below may authorize an in-process decision.
         }
 
-        failurePolicy.requireLocalFallback();
+        failurePolicy.requireLocalFallback(RedisFailurePolicy.Operation.LOCK_ACQUIRE);
         long now = System.currentTimeMillis();
         LocalLease candidate = new LocalLease(value, now + ttl.toMillis());
         LocalLease lease = localLocks.compute(key, (ignored, existing) ->
@@ -110,6 +110,7 @@ public class DistributedLockService {
         try {
             redisTemplate.execute(RELEASE, List.of(handle.key()), handle.value());
         } catch (DataAccessException ignored) {
+            failurePolicy.recordReleaseFailure();
             // A falha de limpeza não autoriza excluir o lock de outro titular. O TTL limita a espera.
         }
     }

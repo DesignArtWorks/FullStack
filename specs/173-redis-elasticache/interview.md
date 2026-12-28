@@ -31,3 +31,7 @@ Wemerson aprovou os dois commits da primeira fase e pediu concorrência e recupe
 Aprovação explícita nesta conversa para o endpoint primário privado sem sharding, TLS com validação da cadeia e do hostname, usuários separados por cliente, 700 ms no BFF e 2 s no Spring, falha 503 sem repetir escrita incerta. Implementar e validar em laboratório descartável. Sem provisionar AWS, alterar o Redis local ou promover para main. A publicação futura depende do gate de segurança.
 
 Wemerson solicitou em seguida corrigir a incompatibilidade do Compose de produção sem TLS. O contrato aprovado usa o primário privado externo, sem subir infraestrutura. Preservar o Compose de desenvolvimento.
+
+### FR-04 · retomada do Draft #186
+
+Wemerson solicitou implementar a telemetria, validar T006 e registrar T007 na #99, preservando o Draft sem merge e sem AWS. A comparação de provedores antiabuso não autoriza substituir o reCAPTCHA. Aplicam-se H1 e H2 anteriores e a política aprovada de falha segura.

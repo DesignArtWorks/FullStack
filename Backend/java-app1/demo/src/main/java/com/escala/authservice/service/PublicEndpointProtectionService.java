@@ -139,7 +139,7 @@ public class PublicEndpointProtectionService {
             // Only the explicit local policy below may authorize an in-process decision.
         }
 
-        failurePolicy.requireLocalFallback();
+        failurePolicy.requireLocalFallback(RedisFailurePolicy.Operation.RATE_LIMIT);
         return incrementLocalCounter(key, window);
     }
 

@@ -11,6 +11,31 @@ export function allowMemoryFallback() {
 }
 
 export async function incrementRedisBucket(key: string, windowMs: number) {
+  const count = await tryIncrement(key, windowMs);
+  if (count === null) reportFailure();
+  return count;
+}
+
+// Process-local cumulative counters. No request, key, URL or exception enters telemetry.
+const failures = {
+  blocked: { total: 0, nextReport: 0 },
+  local_fallback: { total: 0, nextReport: 0 },
+};
+
+function reportFailure() {
+  const outcome = allowMemoryFallback() ? 'local_fallback' : 'blocked';
+  const counter = failures[outcome];
+  counter.total++;
+  const now = Date.now();
+  if (now < counter.nextReport) return;
+  counter.nextReport = now + 60_000;
+  console.warn(JSON.stringify({
+    metric: 'escala.redis.failures', service: 'bff', operation: 'rate_limit',
+    outcome, total: counter.total,
+  }));
+}
+
+async function tryIncrement(key: string, windowMs: number) {
   try {
     const config = resolveRedisConfig();
     if (!config) return null;

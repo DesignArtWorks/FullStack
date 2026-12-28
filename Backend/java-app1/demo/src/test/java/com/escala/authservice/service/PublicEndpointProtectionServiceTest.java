@@ -1,5 +1,6 @@
 package com.escala.authservice.service;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,6 +19,7 @@ import java.time.Duration;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
@@ -36,10 +38,11 @@ class PublicEndpointProtectionServiceTest {
     private RecaptchaService recaptchaService;
 
     private PublicEndpointProtectionService service;
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
 
     @BeforeEach
     void setUp() {
-        service = new PublicEndpointProtectionService(redisTemplate, new RedisFailurePolicy(new MockEnvironment()), recaptchaService);
+        service = new PublicEndpointProtectionService(redisTemplate, new RedisFailurePolicy(new MockEnvironment(), registry), recaptchaService);
         ReflectionTestUtils.setField(service, "requireBff", true);
         ReflectionTestUtils.setField(service, "bffSharedSecret", "shared-secret");
         ReflectionTestUtils.setField(service, "contactLimit", 2);
@@ -99,6 +102,7 @@ class PublicEndpointProtectionServiceTest {
                 () -> service.protectContact(request, "lead@example.com", "planos", "token"));
 
         assertEquals(429, exception.getStatusCode().value());
+        assertTrue(registry.getMeters().isEmpty());
     }
 
     @Test
@@ -110,6 +114,7 @@ class PublicEndpointProtectionServiceTest {
                 new MockHttpServletRequest(), "test@example.invalid", "test", "token"));
 
         assertEquals(503, error.getStatusCode().value());
+        assertEquals(1, registry.get("escala.redis.failures").tags("operation", "rate_limit", "outcome", "blocked").counter().count());
         verify(recaptchaService, never()).verifyIfProduction(anyString());
     }
 
@@ -127,6 +132,7 @@ class PublicEndpointProtectionServiceTest {
                 () -> service.protectContact(request, "test@example.invalid", "test", "token"));
 
         assertEquals(503, error.getStatusCode().value());
+        assertEquals(1, registry.get("escala.redis.failures").tags("operation", "rate_limit", "outcome", "blocked").counter().count());
         verify(recaptchaService, never()).verifyIfProduction(anyString());
         assertDoesNotThrow(() -> service.protectContact(request, "test@example.invalid", "test", "token"));
         verify(recaptchaService).verifyIfProduction("token");
