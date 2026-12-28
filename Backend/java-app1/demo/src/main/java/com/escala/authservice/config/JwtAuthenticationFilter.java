@@ -1,15 +1,13 @@
 package com.escala.authservice.config;
 
-import com.escala.authservice.security.AuthenticatedUserPrincipal;
 import com.escala.authservice.service.AuthoritativeIdentityService;
 import com.escala.authservice.service.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import lombok.RequiredArgsConstructor;
-import io.jsonwebtoken.JwtException;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -52,41 +50,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
         final String authHeader = request.getHeader("Authorization");
-        final String jwt;
-        final String principalIdentifier;
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-        try {
-            jwt = authHeader.substring(7);
-            principalIdentifier = jwtService.extractUsername(jwt);
-            if (principalIdentifier != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UUID userId = jwtService.extractUuidClaim(jwt, "id");
-                if (userId != null
-                        && principalIdentifier.equals(userId.toString())
-                        && jwtService.isTokenValidForSubject(jwt, userId)) {
-                    AuthenticatedUserPrincipal principal = authoritativeIdentityService
-                            .resolveActiveIdentity(userId)
-                            .orElse(null);
-                    if (principal == null) {
-                        SecurityContextHolder.clearContext();
-                        filterChain.doFilter(request, response);
-                        return;
-                    }
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            principal,
-                            null,
-                            principal.roles().stream().map(SimpleGrantedAuthority::new).toList()
-                    );
-                    authToken.setDetails(
-                            new WebAuthenticationDetailsSource().buildDetails(request)
-                    );
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                }
+        if (authHeader != null && authHeader.startsWith("Bearer ")
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
+            try {
+                UUID userId = jwtService.verifiedUserId(authHeader.substring(7));
+                authoritativeIdentityService.resolveActiveIdentity(userId).ifPresent(principal -> {
+                    var authentication = new UsernamePasswordAuthenticationToken(
+                            principal, null, principal.roles().stream().map(SimpleGrantedAuthority::new).toList());
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                });
+            } catch (JwtException | IllegalArgumentException exception) {
+                SecurityContextHolder.clearContext();
             }
-        } catch (JwtException | IllegalArgumentException exception) {
-            SecurityContextHolder.clearContext();
         }
         filterChain.doFilter(request, response);
     }

@@ -41,9 +41,7 @@ class JwtAuthenticationFilterTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer signed-token");
 
-        when(jwtService.extractUsername("signed-token")).thenReturn(userId.toString());
-        when(jwtService.extractUuidClaim("signed-token", "id")).thenReturn(userId);
-        when(jwtService.isTokenValidForSubject("signed-token", userId)).thenReturn(true);
+        when(jwtService.verifiedUserId("signed-token")).thenReturn(userId);
         when(identityService.resolveActiveIdentity(userId)).thenReturn(Optional.of(currentIdentity));
 
         filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {
@@ -62,9 +60,7 @@ class JwtAuthenticationFilterTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer signed-token");
 
-        when(jwtService.extractUsername("signed-token")).thenReturn(userId.toString());
-        when(jwtService.extractUuidClaim("signed-token", "id")).thenReturn(userId);
-        when(jwtService.isTokenValidForSubject("signed-token", userId)).thenReturn(true);
+        when(jwtService.verifiedUserId("signed-token")).thenReturn(userId);
         when(identityService.resolveActiveIdentity(userId)).thenReturn(Optional.empty());
 
         filter.doFilter(request, new MockHttpServletResponse(), (req, res) ->

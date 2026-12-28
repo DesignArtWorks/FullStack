@@ -1,122 +1,77 @@
 package com.escala.authservice.service;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.stereotype.Service;
 
-import java.security.Key;
-import java.util.Collection;
-import java.util.Date;
-import java.util.HashMap;
+import javax.crypto.spec.SecretKeySpec;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.regex.Pattern;
 
 @Service
 public class JwtService {
+    private static final Pattern COMPACT_JWS = Pattern.compile("[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+");
+    private final JwtEncoder encoder;
+    private final JwtDecoder decoder;
+    private final long jwtExpiration;
 
-    @Value("${application.security.jwt.secret-key}")
-    private String secretKey;
-    @Value("${application.security.jwt.expiration}")
-    private long jwtExpiration;
-
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
-
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
-
-    public UUID extractUuidClaim(String token, String claimName) {
-        Object raw = extractClaim(token, claims -> claims.get(claimName));
-        if (raw == null) {
-            return null;
+    public JwtService(@Value("${application.security.jwt.secret-key}") String secret,
+                      @Value("${application.security.jwt.expiration}") long jwtExpiration) {
+        byte[] bytes = Base64.getDecoder().decode(secret);
+        if (bytes.length < 32 || jwtExpiration <= 0) {
+            throw new IllegalArgumentException("Invalid JWT signing configuration");
         }
-        try {
-            return UUID.fromString(String.valueOf(raw));
-        } catch (IllegalArgumentException exception) {
-            return null;
-        }
-    }
-
-    public String extractStringClaim(String token, String claimName) {
-        Object raw = extractClaim(token, claims -> claims.get(claimName));
-        return raw == null ? null : String.valueOf(raw);
-    }
-
-    public Set<String> extractRoles(String token) {
-        Object raw = extractClaim(token, claims -> claims.get("roles"));
-        if (raw instanceof Collection<?> collection) {
-            return collection.stream()
-                    .map(String::valueOf)
-                    .collect(Collectors.toUnmodifiableSet());
-        }
-        return Set.of();
-    }
-
-    public String generateToken(UserDetails userDetails) {
-        return generateToken(new HashMap<>(), userDetails);
+        var key = new SecretKeySpec(bytes, "HmacSHA256");
+        encoder = NimbusJwtEncoder.withSecretKey(key).algorithm(MacAlgorithm.HS256).build();
+        var verifier = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+        verifier.setJwtValidator(new JwtTimestampValidator(Duration.ZERO));
+        decoder = verifier;
+        this.jwtExpiration = jwtExpiration;
     }
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        return buildToken(extraClaims, userDetails, jwtExpiration);
+        Instant now = Instant.now();
+        var claims = JwtClaimsSet.builder();
+        extraClaims.forEach((name, value) -> claims.claim(name, value instanceof UUID ? value.toString() : value));
+        var payload = claims.subject(userDetails.getUsername())
+                .issuedAt(now)
+                .expiresAt(now.plusMillis(jwtExpiration))
+                .build();
+        var header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return encoder.encode(JwtEncoderParameters.from(header, payload)).getTokenValue();
     }
 
-    private String buildToken(
-            Map<String, Object> extraClaims,
-            UserDetails userDetails,
-            long expiration
-    ) {
-        return Jwts
-                .builder()
-                .setClaims(extraClaims)
-                .setSubject(userDetails.getUsername())
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSignInKey(), SignatureAlgorithm.HS256)
-                .compact();
-    }
-
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
-    }
-
-    public boolean isTokenValidForSubject(String token, UUID userId) {
-        if (userId == null) {
-            return false;
+    public UUID verifiedUserId(String token) {
+        // Only signed compact tokens are part of the BFF contract. Never process JWE.
+        if (!COMPACT_JWS.matcher(token).matches()) {
+            throw new BadJwtException("Invalid access token format");
         }
-        return userId.toString().equals(extractUsername(token)) && !isTokenExpired(token);
-    }
-
-    private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
-    }
-
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
-    }
-
-    private Claims extractAllClaims(String token) {
-        return Jwts
-                .parserBuilder()
-                .setSigningKey(getSignInKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
-    }
-
-    private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-        return Keys.hmacShaKeyFor(keyBytes);
+        var jwt = decoder.decode(token);
+        if (jwt.getHeaders().containsKey("zip") || jwt.getExpiresAt() == null
+                || !jwt.getExpiresAt().isAfter(Instant.now())) {
+            throw new BadJwtException("Invalid access token");
+        }
+        if (!(jwt.getClaims().get("id") instanceof String id) || !id.equals(jwt.getSubject())) {
+            throw new BadJwtException("Invalid access token identity");
+        }
+        UUID userId = UUID.fromString(id);
+        if (!userId.toString().equals(id)) {
+            throw new BadJwtException("Invalid user identifier");
+        }
+        return userId;
     }
 }
