@@ -328,6 +328,39 @@ class CycleShiftPublicationHttpIntegrationTest extends AbstractHttpIntegrationTe
     }
 
     @Test
+    @DisplayName("troca desfeita entre meses: o turno devolvido respeita lotacao e descanso")
+    void restoredShiftRespectsSeatsAndRest() {
+        Sector sector = sector(company, "Atendimento", 1);
+        assign(ana, sector);
+        assign(bia, sector);
+        LocalDate nextMonth = month.plusMonths(1).atDay(1).with(TemporalAdjusters.firstInMonth(DayOfWeek.WEDNESDAY));
+        WorkShift original = shift(ana, nextMonth);
+        requestAndApproveSwap(original, monday);
+        String cycle = createCycle(token, null);
+        saveAssignments(token, cycle, List.of(day(ana, monday, "F")));
+
+        WorkShift seatTaken = shift(bia, nextMonth);
+        HttpResult full = publish(token, cycle);
+        assertThat(full.status()).as(full.body()).isEqualTo(409);
+        assertThat(full.body()).contains("Lotacao presencial");
+        workShiftRepository.deleteById(seatTaken.getId());
+
+        WorkShift lateShift = workShiftRepository.saveAndFlush(WorkShift.builder()
+                .employee(ana).shiftDate(nextMonth.minusDays(1)).startTime(LocalTime.of(17, 0)).endTime(LocalTime.of(23, 0))
+                .status(ShiftStatus.SCHEDULED).workMode(WorkMode.PRESENCIAL).build());
+        HttpResult noRest = publish(token, cycle);
+        assertThat(noRest.status()).as(noRest.body()).isEqualTo(409);
+        assertThat(noRest.body()).contains("Regra de jornada");
+        workShiftRepository.deleteById(lateShift.getId());
+
+        HttpResult published = publish(token, cycle);
+        assertThat(published.status()).as(published.body()).isEqualTo(200);
+        assertThat(workShiftRepository.findById(original.getId()).orElseThrow().getStatus())
+                .isEqualTo(ShiftStatus.SCHEDULED);
+        assertThat(active(ana)).isEmpty();
+    }
+
+    @Test
     @DisplayName("#199: turno de funcionario com setor pode ser editado, cancelado e trocado")
     void sectorEmployeeShiftsCanChange() {
         assign(ana, sector(company, "Atendimento", null));
