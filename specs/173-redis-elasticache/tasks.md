@@ -9,8 +9,8 @@
 - [x] H2 · Wemerson aprovou 40d0426 e a91b2bc na conversa e autorizou T004 em ambiente descartável.
 - [x] T004 · US1 FR-02 → SC-02. Provar limites, concorrência, expiração, recuperação e isolamento em duas instâncias.
 - [x] T005 · US2 FR-03 → SC-03. Validar autenticação, TLS, certificado inválido e reconexão nos dois clientes.
-- [ ] T006 · FR-05 → SC-05. Testes, lint, typecheck, builds, Docker, health, Swagger/OpenAPI, SCA, scanner, CON-01 a CON-09, PR e checks.
-- [ ] T007 · Vincular resultados e rollback à #99. Manter homologação e promoção pendentes até decisões próprias.
+- [x] T006 · FR-05 → SC-05. Testes, lint, typecheck, builds, Docker, health, Swagger/OpenAPI, SCA, scanner, CON-01 a CON-09, PR e checks.
+- [x] T007 · Vincular resultados e rollback à #99. Manter homologação e promoção pendentes até decisões próprias.
 
 ## Ledger
 
@@ -78,3 +78,8 @@ RED para ausência de contagem no Spring e no BFF. GREEN em PublicEndpointProtec
 Java 25, Maven integration clean package, 223 testes sem falhas, erros ou skips. Python 29. Node 26, build, typecheck e lint sem erros, 77 avisos. Dois casos Playwright de contrato e isolamento tiveram Failed to fetch na primeira tentativa. Reexecução integral sem retries passou 22/22. Trivy sem HIGH ou CRITICAL bloqueante nos quatro alvos. Ensaio descartável de réplicas aprovado com Swagger e OpenAPI local, prontidão 503, liveness 200, autenticação, TTL, recuperação e isolamento. Sem provisionamento ou envio ao Google.
 
 Constitution Check antes do push. CON-01/02 mantêm serviços e adaptadores. CON-03/04 verificados em T004/T005 e repetidos. CON-05 dimensões fixas cobertas por testes. CON-06 erros e contratos preservados. CON-07 sem nova interface, revisão de experiência permanece humana. CON-08 aguarda execução remota. CON-09 Draft, sem integração ou release.
+
+### T006 e T007 · evidências do código em Draft
+
+- T006 → FR-04/05 → a379acd → [PR #186](https://github.com/DesignArtWorks/FullStack/pull/186) → [Monorepo CI](https://github.com/DesignArtWorks/FullStack/actions/runs/52324975995). Oito jobs SUCCESS, sem skips, inclusive CI / Required Gate. O aviso de rotação permanece. CON-08 com evidências de código. Conferir novamente o SHA de documentação antes de integrar.
+- T007 → [registro confirmado na #99](https://github.com/DesignArtWorks/FullStack/issues/99#issuecomment-8159199474) com resultados, riscos e rollback. O aceite destas tarefas é documental e técnico na branch. CON-09 continua pendente de revisão e integração. Sem encerramento da #173, merge, AWS ou promoção. Homologação de rede, coleta, alarmes e failover gerenciado continuam em #33/#99.
