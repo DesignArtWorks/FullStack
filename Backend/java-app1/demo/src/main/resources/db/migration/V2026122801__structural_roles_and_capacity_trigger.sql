@@ -10,43 +10,50 @@ on conflict (name) do nothing;
 create or replace function tg_validate_operational_capacity()
 returns trigger language plpgsql as $$
 declare
-    candidate work_shifts%rowtype;
-    v_sector_id employees.sector_id%type;
-    v_company_id employees.company_id%type;
-    v_min_required integer;
-    v_current_active bigint;
+    source_employee record;
+    capacity record;
 begin
-    if tg_op = 'DELETE' then
-        candidate := old;
-    else
-        candidate := new;
-    end if;
-    select sector_id, company_id into v_sector_id, v_company_id
-    from employees where id = candidate.employee_id;
+    select company_id, sector_id into source_employee
+    from employees where id = old.employee_id;
 
-    select min_employees_required into v_min_required
-    from operational_capacities
-    where company_id = v_company_id
-      and target_type = 'SECTOR' and target_id = v_sector_id
-      and day_of_week = extract(isodow from candidate.shift_date)
-      and start_time <= candidate.start_time and end_time >= candidate.end_time;
+    -- Only the original sector can lose coverage. Evaluate every active window
+    -- containing the old shift, even when several rules overlap.
+    for capacity in
+        select start_time, end_time, min_employees_required
+        from operational_capacities
+        where active and company_id = source_employee.company_id
+          and target_type = 'SECTOR' and target_id = source_employee.sector_id
+          and day_of_week = extract(isodow from old.shift_date)
+          and start_time <= old.start_time and end_time >= old.end_time
+    loop
+        -- A retained contribution must not be rejected even if the sector
+        -- was already below its minimum before this edit.
+        if tg_op = 'UPDATE' and new.status = 'SCHEDULED'
+           and new.shift_date = old.shift_date
+           and new.start_time >= capacity.start_time and new.end_time <= capacity.end_time
+           and exists (
+               select 1 from employees
+               where id = new.employee_id and company_id = source_employee.company_id
+                 and sector_id = source_employee.sector_id
+           ) then
+            continue;
+        end if;
 
-    if v_min_required is not null then
-        select count(*) into v_current_active
-        from work_shifts ws join employees e on ws.employee_id = e.id
-        where e.company_id = v_company_id and e.sector_id = v_sector_id
-          and ws.shift_date = candidate.shift_date and ws.status = 'SCHEDULED' and ws.id <> old.id;
-
-        if v_current_active < v_min_required then
+        if (select count(*)
+            from work_shifts ws join employees e on e.id = ws.employee_id
+            where e.company_id = source_employee.company_id and e.sector_id = source_employee.sector_id
+              and ws.status = 'SCHEDULED' and ws.shift_date = old.shift_date
+              and ws.start_time >= capacity.start_time and ws.end_time <= capacity.end_time
+        ) < capacity.min_employees_required then
             raise exception 'Capacidade minima operacional do setor insuficiente';
         end if;
-    end if;
-    return candidate;
+    end loop;
+    return null;
 end;
 $$;
 
--- Preserve the existing BEFORE timing and exclusion of the original shift.
+-- AFTER sees the resulting rows, including replacements in the same statement.
 create or replace trigger trg_check_operational_capacity
-before update or delete on work_shifts
-for each row
+after update or delete on work_shifts
+for each row when (old.status = 'SCHEDULED')
 execute function tg_validate_operational_capacity();
