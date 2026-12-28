@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 
 /** Regra unica de acesso a IA: todo fluxo que registra uso de IA passa por aqui antes. */
 @Service
@@ -32,7 +33,8 @@ public class AiCreditGuard {
         checkPlanLimitUseCase.validateFeatureAccess(company.getPlanType(), "AI_ASSISTANT");
 
         PlanLimit limits = PlanLimit.getLimitsForPlan(company.getPlanType());
-        long usedThisMonth = aiUsageRepository.countByCompanyAndUsedAtAfter(company, OffsetDateTime.now().withDayOfMonth(1));
+        OffsetDateTime startOfMonth = OffsetDateTime.now().withDayOfMonth(1).truncatedTo(ChronoUnit.DAYS);
+        long usedThisMonth = aiUsageRepository.countByCompanyAndUsedAtGreaterThanEqual(company, startOfMonth);
         if (usedThisMonth >= limits.getAiCreditsPerMonth()) {
             throw new IllegalStateException("Limite de créditos de IA para o mês atingido (" + limits.getAiCreditsPerMonth() + "). Faça upgrade ou aguarde o próximo ciclo.");
         }
