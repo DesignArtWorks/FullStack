@@ -130,8 +130,9 @@ class Lab:
         return {k: v for k, v in env.items() if k.startswith('REDIS_')}
 
     def spring(self, role):
-        env = dict(DB_HOST='pg', DB_PORT='5432', DB_NAME='lab', DB_USER='lab_runtime',
-                   DB_PASS=self.runtime_db, DB_MIGRATION_USER='lab', DB_MIGRATION_PASS=self.db,
+        env = dict(DB_HOST='pg', DB_PORT='5432', DB_NAME='lab',
+                   DB_USER='lab_runtime', DB_PASS=self.runtime_db,
+                   DB_MIGRATION_USER='lab', DB_MIGRATION_PASS=self.db,
                    **self.shared_env, JWT_SECRET=self.jwt,
                    APPLICATION_SEED_ENABLED='false', STRAPI_BASE_URL='http://127.0.0.1:1',
                    SPRING_PROFILES_ACTIVE='homolog', SCHEDULE_CYCLE_LOCK_TTL='PT4S',
