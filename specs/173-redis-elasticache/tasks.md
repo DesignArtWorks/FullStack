@@ -47,3 +47,12 @@ Wemerson autorizou a segunda fase após 40d0426 e a91b2bc. FR-02 → T004 → SC
 - Duas empresas. Acesso cruzado recusado e empresa independente pôde publicar. A segunda réplica recebeu 409 durante a publicação em curso, inclusive após expirar a chave. Repetir após commit conservou a versão única no banco.
 - Interrupção da JVM durante retificação, rollback, bloqueio órfão até TTL e uma única retificação pela sobrevivente. Com Redis indisponível, arquivamento retornou 503 sem gravar. Após reconexão, arquivamento confirmado.
 - Dados sintéticos e descarte dos recursos do ensaio. Sem teste de cobrança, envio externo, AWS, alteração do Redis local ou da #136. T005 e gates remotos pendentes. Sem push, PR, merge ou promoção nesta fase.
+
+### Revalidação local da US1 após #180
+
+Retomada solicitada por Wemerson. A sincronização local 0852db0 incorporou develop 2cb6388 à entrega f1dcd5c. Nenhuma mudança funcional adicional.
+
+- T004 → SC-02. O ensaio scripts/security/redis-replicas.py com duas réplicas de Spring e duas de Next, PostgreSQL e Redis descartáveis confirmou Swagger, OpenAPI, contadores 12 e 10 com TTL, seis HTTP 200 e seis HTTP 429. Isolamento por empresa e publicação única passaram mesmo após expiração e repetição.
+- A interrupção da réplica titular causou rollback. Após expirar a chave órfã, a outra réplica realizou uma única retificação. A indisponibilidade do Redis bloqueou a gravação com 503. O arquivamento passou após reconexão.
+- T006 parcial. Java 25 com mvn -Dapi.version=1.44 -Pintegration clean package, 220 testes sem falhas, erros ou skips. Passaram 28 testes Python e 20 Playwright. Node 26, typecheck e build aprovados, lint com 77 avisos e zero erros. Trivy 0.74.0 sem HIGH ou CRITICAL bloqueante no SBOM Java e nos três lockfiles JS conforme política da CI.
+- T005 aguarda decisão de arquitetura. Permanecem telemetria de FR-04, homologação gerenciada, revisão pré-PR, CI remota e T007. Sem aceite de produção.

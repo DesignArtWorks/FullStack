@@ -61,3 +61,7 @@ Usar checkout limpo sem arquivos privados, Docker Linux com imagens postgres:17,
 - O TTL de quatro segundos é exclusivo do ensaio. Não há mudança dos tempos padrão. A versão otimista e a verificação de estado do ciclo permanecem. Repetir a publicação do ciclo já publicado não altera a versão. Isso não constitui idempotência geral da geração mensal, de pagamentos ou de mensagens.
 - As chaves de ciclo mudam nesta fase. Evitar sobrepor réplicas antigas e novas durante mutações. Drenar operações antes de substituir a versão ou reverter por PR. Reconciliar estados no banco antes de tentar novamente. Não limpar o Redis para recuperar operações.
 - O teste de queda não substitui a homologação de ElastiCache, TLS, failover do banco ou partições de rede. A #99 continua bloqueada.
+
+### Constitution Check local após #180
+
+CON-01 e CON-02 preservados na sincronização, sem mudança de responsabilidade. CON-03 e CON-04 têm evidências locais de isolamento, disputa e recuperação em T004. CON-05 usa dados sintéticos e resultados agregados. CON-06 conserva os contratos de conflito e indisponibilidade. CON-07 mantém revisão de experiência pendente. CON-08 tem resultados locais no ledger e aguarda CI. CON-09 aguarda revisão e PR. Revalidar antes da publicação da branch. Mantém-se o rollback de T004.

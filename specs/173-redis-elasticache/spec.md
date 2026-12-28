@@ -19,4 +19,4 @@ Um gestor precisa de publicação única e cada usuário deve estar sujeito aos 
 
 ## Limites e prontidão
 
-Sem provisionamento ou custos nesta fase. A primeira senha local e a atualização do inventário continuam na #143. Preservar #136 e main. DoR pendente das decisões da entrevista.
+Sem provisionamento ou custos nesta fase. A #143 registrou a autenticação local em #177 e o inventário em #180. A configuração local não comprova TLS ou failover do ElastiCache. Preservar #136 e main. DoR pendente das decisões da entrevista.
