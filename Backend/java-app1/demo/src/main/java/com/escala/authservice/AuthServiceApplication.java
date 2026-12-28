@@ -5,17 +5,18 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.util.Map;
+import java.util.Properties;
 
 @SpringBootApplication
 public class AuthServiceApplication {
 
 	public static void main(String[] args) {
-		loadEnv();
+		loadEnv(new File(".env"), System.getenv(), System.getProperties());
 		SpringApplication.run(AuthServiceApplication.class, args);
 	}
 
-	private static void loadEnv() {
-		File envFile = new File(".env");
+	static void loadEnv(File envFile, Map<String, String> environment, Properties properties) {
 		if (envFile.exists()) {
 			try (BufferedReader reader = new BufferedReader(new FileReader(envFile))) {
 				String line;
@@ -27,11 +28,14 @@ public class AuthServiceApplication {
 					int eqIndex = line.indexOf('=');
 					if (eqIndex > 0) {
 						String key = line.substring(0, eqIndex).trim();
+						if (environment.containsKey(key) || properties.containsKey(key)) {
+							continue;
+						}
 						String value = line.substring(eqIndex + 1).trim();
 						if ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'"))) {
 							value = value.substring(1, value.length() - 1);
 						}
-						System.setProperty(key, value);
+						properties.setProperty(key, value);
 					}
 				}
 			} catch (Exception e) {
