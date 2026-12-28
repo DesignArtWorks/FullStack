@@ -38,6 +38,7 @@ O texto de Q001 informava que cada publicação apaga edições manuais e desfaz
 | PROV-008 | Trocas pendentes ou aprovadas sobre turnos substituídos são canceladas com motivo | [PRESSUPOSTO] | Proposta, decorre de PROV-001 | FR-004 |
 | PROV-009 | O aviso de perdas não bloqueia a publicação | [PRESSUPOSTO] | Proposta | FR-005 |
 | PROV-010 | O gatilho de capacidade mínima converte o setor (UUID) para BIGINT e falha em UPDATE | [EVIDÊNCIA] | Reproduzido em PostgreSQL 16 temporário com migrations e SQL de `2cb6388` | T002 |
+| PROV-016 | A EC 141/2026 limita a semana normal a 42 h desde 2026-12-16 e a 40 h a partir de 2027-12-16, com dois repousos semanais. O código usa 44 h e aceita seis dias seguidos | [EVIDÊNCIA] | Resumos do texto: [JurisNauta](https://jurisnauta.com/vade-mecum/emendas-constitucionais/emenda-constitucional-141-de-16-de-outubro-de-2026) e [CNI](https://conexaotrabalho.portaldaindustria.com.br/media/publication/files/RT%20Informa%20-%20N.%2046%20Novembro%20-%20Emenda%20Constitucional%20no%20141%202026%20altera%20a%20duracao...pdf), lidos em 2026-12-28. Texto oficial não conferido; exige revisão trabalhista | FR-010 |
 
 Categorias examinadas: implicações Q001 e Q002; perspectivas alternativas Q001. As demais seguem pendentes.
 
@@ -62,7 +63,7 @@ Categorias examinadas: implicações Q001 e Q002; perspectivas alternativas Q001
 | PROV-011 | O horário vem de um padrão do ciclo com ajuste por dia (proposta) ou de cada pessoa? | Wemerson | FR-009 |
 | PROV-012 | Treinamento e curso, que valem zero hora, geram turno? Proposta: não, só exibir | Wemerson | FR-008 |
 | PROV-013 | Turno de hoje já iniciado é substituído? Proposta: não | Wemerson | RN-PLAN-184-02 |
-| PROV-014 | O intervalo é descontado no limite semanal? Hoje 5 dias de 08:00 às 17:00 somam 45 h e excedem 44 h | Wemerson | FR-010 |
+| PROV-014 | O intervalo é descontado e o limite semanal segue a data do turno (42 h, depois 40 h), com dois repousos? Hoje 5 dias de 08:00 às 17:00 somam 45 h e são recusados pelo limite de 44 h. Exceções da EC 141/2026 (negociação coletiva, contratos públicos, alta remuneração, regimes diferenciados) dependem de revisão trabalhista | Wemerson | FR-010 |
 | PROV-015 | Troca entre um dia passado e um futuro: o que acontece ao substituir o dia futuro? Proposta: cancelar a troca só se nenhum dos dias foi cumprido; caso contrário, mostrar no aviso | Wemerson | FR-004 |
 
 Resultado do gate pré-implementação: PENDING.

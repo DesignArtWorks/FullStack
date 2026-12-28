@@ -48,7 +48,7 @@ Como gestor, quero ver quantas edições e trocas serão desfeitas antes de conf
 | Atores autorizados | Quem gere escalas e tem acesso a todas as pessoas afetadas |
 | Tenant | Empresa do ciclo, obtida do usuário autenticado; cada funcionário conferido contra ela |
 | Happy path | Publicar troca os turnos e devolve versão e contagens |
-| Bordas e invariantes | Um turno ativo por pessoa e dia; virada de mês; feriado; pessoa inativa; pessoa removida na retificação |
+| Bordas e invariantes | Um turno ativo por pessoa e dia; virada de mês; mudança do limite legal em 2027-12-16; feriado; pessoa inativa; pessoa removida na retificação |
 | Erros de domínio | Conflito de versão, pessoa em outro ciclo publicado no mesmo dia, regra de jornada violada |
 | Efeitos colaterais | Turnos, trocas, cópia da versão e auditoria na mesma transação; aviso só após commit |
 | Concorrência e idempotência | Repetir a mesma versão não tem efeito; edição, troca ou geração simultânea resulta em estado coerente ou conflito |
@@ -68,7 +68,7 @@ Como gestor, quero ver quantas edições e trocas serão desfeitas antes de conf
 | FR-007 | Permitir publicar um ciclo retificado e guardar cada versão publicada | 01 | US2 |
 | FR-008 | Não gerar turno para folga, descanso, férias, atestado e falta. Treinamento e curso: `[NEEDS CLARIFICATION]` PROV-012 | 01 | US1 |
 | FR-009 | Ter hora de início e fim para cada dia de trabalho. Origem: `[NEEDS CLARIFICATION]` PROV-011 | 01 | US1 |
-| FR-010 | Aplicar ao ciclo as mesmas regras de jornada da escala diária. Intervalo: `[NEEDS CLARIFICATION]` PROV-014 | 01 | US1 |
+| FR-010 | Aplicar ao ciclo as mesmas regras de jornada da escala diária, com limite semanal e repousos vigentes na data do turno (PROV-016). Intervalo, exceções e semana que cruza a mudança de limite: `[NEEDS CLARIFICATION]` PROV-014 | 01 | US1 |
 | FR-011 | Recusar a geração automática em mês com ciclo publicado | 01 | US1 |
 | FR-012 | Recusar a mesma pessoa no mesmo dia em dois ciclos publicados | 04 | US1 |
 | FR-013 | Exigir acesso do ator a todas as pessoas afetadas e registrar auditoria | 01 | US1 |

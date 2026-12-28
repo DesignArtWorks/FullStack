@@ -12,7 +12,7 @@ Nenhuma tarefa de código começa antes do H1.
 
 - [ ] T002 Corrigir o tipo do setor no gatilho de capacidade mínima, com teste em PostgreSQL real e gatilho ligado (CON-04). Preferir issue e PR próprios.
 - [ ] T003 Criar a migration aditiva e verificar duplicatas existentes (FR-003, FR-007, FR-009).
-- [ ] T004 Unificar a validação de jornada do ciclo e da escala diária (FR-010).
+- [ ] T004 Unificar a validação de jornada do ciclo e da escala diária, com limite semanal e repousos por data de vigência (FR-010, PROV-016). A atualização dos parâmetros legais também afeta a escala diária atual; preferir issue e PR próprios.
 
 ## Fase 2 — US1, MVP
 
