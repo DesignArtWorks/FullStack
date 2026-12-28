@@ -3,6 +3,7 @@ package com.escala.authservice.service;
 import com.escala.authservice.core.scheduling.domain.publication.CurrentShift;
 import com.escala.authservice.core.scheduling.domain.publication.CurrentSwap;
 import com.escala.authservice.core.scheduling.domain.publication.CyclePublicationPlanner;
+import com.escala.authservice.core.scheduling.domain.publication.PersonDay;
 import com.escala.authservice.core.scheduling.domain.publication.PlannedDay;
 import com.escala.authservice.core.scheduling.domain.publication.PublicationPlan;
 import com.escala.authservice.core.scheduling.port.out.CyclePublicationPort;
@@ -70,6 +71,10 @@ public class CycleShiftPublicationService {
     @Value("${application.scheduling.cycle-shift-sync-enabled:true}")
     private boolean enabled = true;
 
+    public boolean isEnabled() {
+        return enabled;
+    }
+
     @Transactional(readOnly = true)
     public Optional<ScheduleCyclePublication> findCurrent(ScheduleCycle cycle) {
         return publicationPort.findCurrent(cycle);
@@ -93,7 +98,7 @@ public class CycleShiftPublicationService {
         employees.values().forEach(employee -> policyService.requireCanAccessEmployee(requester, employee));
 
         Set<UUID> otherCycles = publicationPort.otherLiveCycles(cycle);
-        requireNoOverlap(assignments, otherCycles, employees, today);
+        requireNoOverlap(companyId, assignments, otherCycles, employees, today);
 
         List<CurrentShift> surroundingShifts = publicationPort.activeShifts(
                 companyId,
@@ -154,13 +159,12 @@ public class CycleShiftPublicationService {
     }
 
     private void requireNoOverlap(
-            List<ScheduleCycleAssignment> assignments, Set<UUID> otherCycles, Map<UUID, Employee> employees, LocalDate today) {
-        Set<String> otherDays = publicationPort.assignmentsIn(otherCycles, employees.keySet(), today).stream()
-                .map(assignment -> assignment.getEmployee().getId() + "|" + assignment.getAssignmentDate())
-                .collect(Collectors.toSet());
+            UUID companyId, List<ScheduleCycleAssignment> assignments, Set<UUID> otherCycles,
+            Map<UUID, Employee> employees, LocalDate today) {
+        Set<PersonDay> otherDays = publicationPort.publishedDays(companyId, otherCycles, employees.keySet(), today);
         List<String> problems = assignments.stream()
                 .filter(assignment -> otherDays.contains(
-                        assignment.getEmployee().getId() + "|" + assignment.getAssignmentDate()))
+                        new PersonDay(assignment.getEmployee().getId(), assignment.getAssignmentDate())))
                 .map(assignment -> describe(assignment.getEmployee(), assignment.getAssignmentDate()))
                 .toList();
         refuse("Pessoas ja escaladas em outro ciclo publicado no mesmo dia", problems);

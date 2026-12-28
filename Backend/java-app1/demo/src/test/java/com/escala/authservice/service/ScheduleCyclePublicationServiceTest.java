@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -87,6 +88,7 @@ class ScheduleCyclePublicationServiceTest {
         when(scheduleCycleService.getCycle("admin@escala.local", cyclePublicId)).thenReturn(cycle);
         when(validationService.validateCycle("admin@escala.local", cyclePublicId))
                 .thenReturn(List.of(alert("CRITICAL", true)));
+        when(cycleShiftPublicationService.isEnabled()).thenReturn(true);
         when(currentUserService.requireCurrentUser("admin@escala.local")).thenReturn(requester);
         when(scheduleCycleRepository.save(any(ScheduleCycle.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -96,6 +98,20 @@ class ScheduleCyclePublicationServiceTest {
         assertEquals(requester, published.getPublishedBy());
         assertNotNull(published.getPublishedAt());
         verify(cycleShiftPublicationService).publishShifts(cycle, requester);
+    }
+
+    @Test
+    void comSincronizacaoDesligadaPublicaSemBloquearOMes() {
+        UUID cyclePublicId = UUID.randomUUID();
+        mockLock(cyclePublicId, "publish");
+        ScheduleCycle cycle = cycle(cyclePublicId, ScheduleCycleStatus.RASCUNHO);
+        when(scheduleCycleService.getCycle("admin@escala.local", cyclePublicId)).thenReturn(cycle);
+        when(currentUserService.requireCurrentUser("admin@escala.local")).thenReturn(requester());
+        when(scheduleCycleRepository.save(any(ScheduleCycle.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(ScheduleCycleStatus.PUBLICADO, service.publish("admin@escala.local", cyclePublicId).getStatus());
+        verify(distributedLockService, never()).acquireScheduleGenerationLock(any(), anyInt(), anyInt());
+        verify(cycleShiftPublicationService, never()).publishShifts(any(), any());
     }
 
     @Test

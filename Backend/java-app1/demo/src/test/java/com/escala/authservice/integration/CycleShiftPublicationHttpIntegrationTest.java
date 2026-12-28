@@ -258,6 +258,27 @@ class CycleShiftPublicationHttpIntegrationTest extends AbstractHttpIntegrationTe
     }
 
     @Test
+    @DisplayName("FR-012: retificacao em edicao nao ocupa dias; so conta a versao publicada")
+    void rectificationDraftDoesNotBlockOtherCycles() {
+        LocalDate tuesday = monday.plusDays(1);
+        String first = createCycle(token, UUID.randomUUID());
+        saveAssignments(token, first, List.of(work(ana, monday)));
+        assertThat(publish(token, first).status()).isEqualTo(200);
+        HttpResult rectified = post("/api/v1/scheduling/cycles/" + first + "/rectify", token, Map.of());
+        assertThat(rectified.status()).as(rectified.body()).isEqualTo(200);
+        saveAssignments(token, first, List.of(work(ana, tuesday)));
+
+        String second = createCycle(token, UUID.randomUUID());
+        saveAssignments(token, second, List.of(day(ana, monday, "F")));
+        assertThat(publish(token, second).status()).isEqualTo(409);
+
+        saveAssignments(token, second, List.of(work(ana, tuesday)));
+        HttpResult published = publish(token, second);
+        assertThat(published.status()).as(published.body()).isEqualTo(200);
+        assertThat(active(ana)).extracting(WorkShift::getShiftDate).containsExactly(monday, tuesday);
+    }
+
+    @Test
     @DisplayName("FR-011: geracao automatica e recusada em mes com ciclo publicado")
     void refusesGenerationInPublishedMonth() {
         String cycle = createCycle(token, null);

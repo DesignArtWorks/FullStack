@@ -2,6 +2,7 @@ package com.escala.authservice.core.scheduling.adapter;
 
 import com.escala.authservice.core.scheduling.domain.publication.CurrentShift;
 import com.escala.authservice.core.scheduling.domain.publication.CurrentSwap;
+import com.escala.authservice.core.scheduling.domain.publication.PersonDay;
 import com.escala.authservice.core.scheduling.domain.publication.PublicationPlan;
 import com.escala.authservice.core.scheduling.port.out.CyclePublicationPort;
 import com.escala.authservice.entity.CyclePublicationStatus;
@@ -30,6 +31,7 @@ import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -75,12 +77,22 @@ public class CyclePublicationPersistenceAdapter implements CyclePublicationPort 
     }
 
     @Override
-    public List<ScheduleCycleAssignment> assignmentsIn(Set<UUID> cycleIds, Collection<UUID> employeeIds, LocalDate from) {
+    public Set<PersonDay> publishedDays(
+            UUID companyId, Set<UUID> cycleIds, Collection<UUID> employeeIds, LocalDate from) {
         if (cycleIds.isEmpty() || employeeIds.isEmpty()) {
-            return List.of();
+            return Set.of();
         }
-        return assignmentRepository.findByCycleIdInAndEmployeeIdInAndAssignmentDateGreaterThanEqual(
-                cycleIds, employeeIds, from);
+        Set<PersonDay> days = new HashSet<>(itemRepository.findDays(
+                companyId, cycleIds, employeeIds, from, CyclePublicationStatus.CURRENT));
+        Set<UUID> withoutCopy = new HashSet<>(cycleIds);
+        withoutCopy.removeAll(publicationRepository.findCycleIds(companyId, cycleIds, CyclePublicationStatus.CURRENT));
+        if (!withoutCopy.isEmpty()) {
+            assignmentRepository.findByCycleIdInAndEmployeeIdInAndAssignmentDateGreaterThanEqual(
+                            withoutCopy, employeeIds, from)
+                    .forEach(assignment -> days.add(
+                            new PersonDay(assignment.getEmployee().getId(), assignment.getAssignmentDate())));
+        }
+        return days;
     }
 
     @Override

@@ -45,21 +45,28 @@ public class ScheduleCyclePublicationService {
             }
 
             User requester = currentUserService.requireCurrentUser(email);
+            if (!cycleShiftPublicationService.isEnabled()) {
+                return markPublished(cycle, requester);
+            }
             // Compartilha o bloqueio da geracao automatica: as duas gravam a escala do mesmo mes (FR-011).
             DistributedLockService.LockHandle monthLock = distributedLockService.acquireScheduleGenerationLock(
                     companyId, cycle.getYear(), cycle.getMonth());
             try {
                 cycleShiftPublicationService.publishShifts(cycle, requester);
-                cycle.setStatus(ScheduleCycleStatus.PUBLICADO);
-                cycle.setPublishedAt(OffsetDateTime.now());
-                cycle.setPublishedBy(requester);
-                return scheduleCycleRepository.save(cycle);
+                return markPublished(cycle, requester);
             } finally {
                 distributedLockService.release(monthLock);
             }
         } finally {
             distributedLockService.release(lockHandle);
         }
+    }
+
+    private ScheduleCycle markPublished(ScheduleCycle cycle, User requester) {
+        cycle.setStatus(ScheduleCycleStatus.PUBLICADO);
+        cycle.setPublishedAt(OffsetDateTime.now());
+        cycle.setPublishedBy(requester);
+        return scheduleCycleRepository.save(cycle);
     }
 
     @Transactional

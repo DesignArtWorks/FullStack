@@ -2,6 +2,7 @@ package com.escala.authservice.core.scheduling.port.out;
 
 import com.escala.authservice.core.scheduling.domain.publication.CurrentShift;
 import com.escala.authservice.core.scheduling.domain.publication.CurrentSwap;
+import com.escala.authservice.core.scheduling.domain.publication.PersonDay;
 import com.escala.authservice.core.scheduling.domain.publication.PublicationPlan;
 import com.escala.authservice.entity.ScheduleCycle;
 import com.escala.authservice.entity.ScheduleCycleAssignment;
@@ -24,8 +25,11 @@ public interface CyclePublicationPort {
     /** Outros ciclos publicados da empresa no mesmo mes. */
     Set<UUID> otherLiveCycles(ScheduleCycle cycle);
 
-    /** Datas ja atribuidas a estas pessoas em outros ciclos publicados do mesmo mes. */
-    List<ScheduleCycleAssignment> assignmentsIn(Set<UUID> cycleIds, Collection<UUID> employeeIds, LocalDate from);
+    /**
+     * Dias destas pessoas na versao vigente dos ciclos. Uma retificacao em edicao nao conta;
+     * ciclos publicados antes de existir a copia usam as proprias atribuicoes.
+     */
+    Set<PersonDay> publishedDays(UUID companyId, Set<UUID> cycleIds, Collection<UUID> employeeIds, LocalDate from);
 
     List<CurrentShift> activeShifts(UUID companyId, Collection<UUID> employeeIds, LocalDate from, LocalDate to);
 

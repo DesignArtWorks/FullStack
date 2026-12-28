@@ -46,13 +46,13 @@ H1 aprovado em 2026-12-28. Nenhuma tarefa das fases 3 e 4 começa antes do H2.
 | T001 | DONE | Q003 em [interview.md](interview.md) | Este PR | — |
 | T002 | DONE | `CycleShiftPublicationHttpIntegrationTest`, casos #199 e capacidade mínima, com o gatilho ligado | 60d1afe | #199 |
 | T004 | DONE | `LaborRuleEngineTest` | ae422f8 | Revisão trabalhista das exceções pendente |
-| T003, T005 a T010 | DONE | `CyclePublicationPlannerTest` (11 casos) e testes HTTP | 0d423d0 | — |
-| T011 | DONE | `CycleShiftPublicationHttpIntegrationTest` (12 casos): falha, repetição, simultaneidade, duas empresas e alcance do gestor | 0d423d0 | — |
+| T003, T005 a T010 | DONE | `CyclePublicationPlannerTest` (11 casos) e testes HTTP | 0d423d0, be3573f | — |
+| T011 | DONE | `CycleShiftPublicationHttpIntegrationTest` (13 casos): falha, repetição, simultaneidade, duas empresas e alcance do gestor | 0d423d0, be3573f | — |
 | T012 a T018 | TODO | Não executado | — | H2 pendente |
 
 ### Evidências do MVP, 2026-12-28
 
-- Backend, `-Pintegration test` com PostgreSQL e Redis em contêiner: 251 testes, 0 falhas, 0 erros.
+- Backend, `-Pintegration test` com PostgreSQL e Redis em contêiner: 253 testes, 0 falhas, 0 erros.
 - Frontend: typecheck e build aprovados; Playwright com backend simulado, 24 de 24.
 - Aplicação real em perfil de desenvolvimento: criar ciclo, aplicar 5x2, salvar, receber a recusa por falta de horário, definir o padrão, ajustar um dia e publicar. O banco ficou com 23 turnos em março de 2027, um deles no horário ajustado.
 - Correções necessárias para a tela funcionar, anteriores a esta spec (c4b693e): páginas renderizadas no servidor sem dados (PROV-019) e avisos do `sonner` não exibidos. A grade também enviava o identificador interno da pessoa em vez do público (0d423d0).
