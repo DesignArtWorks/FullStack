@@ -62,4 +62,21 @@ test.describe('ADR-008: Auth, BFF e isolamento de tenant', () => {
     const missing = await context.request.post('/api/bff/check-in', { data: {} });
     expect(missing.status()).toBe(403);
   });
+
+  test('página renderizada no servidor carrega dados do tenant pelo cookie da sessão', async ({ page }) => {
+    await login(page);
+    const response = await page.goto('/dashboard/escala');
+    const html = await response!.text();
+    expect(html).toContain('Pessoa tenant-a');
+    expect(html).not.toContain('Pessoa tenant-b');
+  });
+
+  test('BFF continua recusando Bearer sem cookie de sessão', async ({ playwright, baseURL }) => {
+    const anonymous = await playwright.request.newContext({ baseURL });
+    const response = await anonymous.get('/api/bff/companies/tenant-a', {
+      headers: { Authorization: 'Bearer header.eyJjb21wYW55U2x1ZyI6InRlbmFudC1hIn0.assinatura' },
+    });
+    expect(response.status()).toBe(401);
+    await anonymous.dispose();
+  });
 });
