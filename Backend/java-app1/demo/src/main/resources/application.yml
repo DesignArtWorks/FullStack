@@ -102,6 +102,9 @@ application:
   locks:
     schedule-generate-ttl: ${SCHEDULE_GENERATE_LOCK_TTL:PT2M}
     schedule-cycle-ttl: ${SCHEDULE_CYCLE_LOCK_TTL:PT1M}
+  scheduling:
+    # Desligado, publicar o ciclo so muda o status e nao grava a escala diaria.
+    cycle-shift-sync-enabled: ${SCHEDULE_CYCLE_SHIFT_SYNC_ENABLED:true}
 
 ---
 spring:

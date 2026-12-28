@@ -68,6 +68,25 @@ alter table absences add constraint fk_absences_employee_company
 alter table schedule_validation_acknowledgements add constraint fk_schedule_validation_ack_cycle_company
     foreign key (cycle_id, company_id) references schedule_cycles (id, company_id);
 
+-- Vinculos criados pela publicacao do ciclo (V2026122851).
+alter table schedule_cycle_publications add constraint uq_schedule_cycle_publications_id_company unique (id, company_id);
+alter table schedule_cycle_publications add constraint fk_schedule_cycle_publication_cycle_company
+    foreign key (cycle_id, company_id) references schedule_cycles (id, company_id);
+alter table schedule_cycle_publication_items add constraint fk_schedule_cycle_publication_item_publication_company
+    foreign key (publication_id, company_id) references schedule_cycle_publications (id, company_id);
+alter table schedule_cycle_publication_items add constraint fk_schedule_cycle_publication_item_employee_company
+    foreign key (employee_id, company_id) references employees (id, company_id);
+alter table work_shifts add constraint fk_work_shifts_cycle_company
+    foreign key (schedule_cycle_id, company_id) references schedule_cycles (id, company_id);
+alter table work_shifts add constraint fk_work_shifts_publication_company
+    foreign key (cycle_publication_id, company_id) references schedule_cycle_publications (id, company_id);
+alter table work_shifts add constraint fk_work_shifts_cancelled_by_publication_company
+    foreign key (cancelled_by_publication_id, company_id) references schedule_cycle_publications (id, company_id);
+alter table shift_swap_requests add constraint fk_shift_swap_compensation_company
+    foreign key (compensation_shift_id, company_id) references work_shifts (id, company_id);
+alter table shift_swap_requests add constraint fk_shift_swap_cancelled_by_publication_company
+    foreign key (cancelled_by_publication_id, company_id) references schedule_cycle_publications (id, company_id);
+
 create index if not exists idx_work_shifts_company_date on work_shifts (company_id, shift_date);
 create index if not exists idx_shift_swap_company_created on shift_swap_requests (company_id, created_at desc);
 create index if not exists idx_absences_company_date on absences (company_id, absence_date);

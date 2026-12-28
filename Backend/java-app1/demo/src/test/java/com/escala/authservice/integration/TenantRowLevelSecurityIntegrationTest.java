@@ -152,6 +152,36 @@ class TenantRowLevelSecurityIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void cyclePublicationsStayInsideTheTenant() {
+        UUID publicationA = persistPublication(tenantA);
+        UUID publicationB = persistPublication(tenantB);
+
+        for (String statement : List.of(
+                "update work_shifts set cycle_publication_id = ? where id = ?",
+                "update work_shifts set cancelled_by_publication_id = ? where id = ?")) {
+            assertRejectedForTheOwner(statement, publicationA, shiftB.getId());
+        }
+        assertRejectedForTheOwner("update work_shifts set schedule_cycle_id = "
+                + "(select cycle_id from schedule_cycle_publications where id = ?) where id = ?", publicationA, shiftB.getId());
+        assertRejectedForTheOwner(
+                "update shift_swap_requests set compensation_shift_id = ? where id = ?", shiftA.getId(), swapB.getId());
+        assertRejectedForTheOwner(
+                "update shift_swap_requests set cancelled_by_publication_id = ? where id = ?", publicationA, swapB.getId());
+        assertRejectedForTheOwner(
+                "update schedule_cycle_publication_items set publication_id = ? where publication_id = ?",
+                publicationA, publicationB);
+        assertRejectedForTheOwner(
+                "update schedule_cycle_publication_items set employee_id = ? where publication_id = ?",
+                tenantA.employee().getId(), publicationB);
+
+        authenticateAs(tenantA, "OWNER");
+        for (String table : List.of("schedule_cycle_publications", "schedule_cycle_publication_items")) {
+            assertThat(jdbcTemplate.queryForList("select company_id from " + table, UUID.class))
+                    .as(table).containsExactly(tenantA.company().getId());
+        }
+    }
+
+    @Test
     void runtimeRoleCannotChangeTheProtection() {
         for (String statement : List.of(
                 "alter table work_shifts disable row level security",
@@ -180,6 +210,33 @@ class TenantRowLevelSecurityIntegrationTest extends AbstractIntegrationTest {
                 .execute(status -> TenantAccessScope.callAsSystem(employeeRepository::findAll)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(TenantAccessScope.current().mode()).isEqualTo(TenantAccessScope.Mode.TENANT);
+    }
+
+    private static void assertRejectedForTheOwner(String statement, UUID... values) {
+        assertThatThrownBy(() -> ownerJdbc().update(statement, (Object[]) values)).as(statement)
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private static UUID persistPublication(TenantFixture tenant) {
+        UUID company = tenant.company().getId();
+        UUID cycle = UUID.randomUUID();
+        UUID publication = UUID.randomUUID();
+        ownerJdbc().update("""
+                insert into schedule_cycles (id, public_id, company_id, year, month, timezone, status, business_version,
+                    created_at, updated_at, version)
+                values (?, gen_random_uuid(), ?, 2027, 1, 'America/Sao_Paulo', 'PUBLICADO', 1, now(), now(), 0)
+                """, cycle, company);
+        ownerJdbc().update("""
+                insert into schedule_cycle_publications (id, company_id, cycle_id, business_version, status, effective_from,
+                    published_at, published_by_id, created_shifts, cancelled_shifts, cancelled_swaps, kept_swaps)
+                values (?, ?, ?, 1, 'CURRENT', current_date, now(), ?, 0, 0, 0, 0)
+                """, publication, company, cycle, tenant.owner().getId());
+        ownerJdbc().update("""
+                insert into schedule_cycle_publication_items (id, company_id, publication_id, employee_id, assignment_date,
+                    legend_code, legend_label, legend_impact, planned_minutes, modality)
+                values (gen_random_uuid(), ?, ?, ?, current_date, 'T', 'Trabalho', 'WORKED', 480, 'PRESENCIAL')
+                """, company, publication, tenant.employee().getId());
+        return publication;
     }
 
     private WorkShift persistShift(Employee employee) {

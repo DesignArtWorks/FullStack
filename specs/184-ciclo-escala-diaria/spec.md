@@ -1,8 +1,8 @@
 # Especificação — ciclo mensal e escala diária
 
-Spec: `184-ciclo-escala-diaria` | Issue: #184 (filha da #37) | Data: 2026-12-28 | Estado: proposta
+Spec: `184-ciclo-escala-diaria` | Issue: #184 (filha da #37) | Data: 2026-12-28 | Estado: H1 aprovado, MVP em revisão no H2
 
-Dossiê: [interview.md](interview.md), EM_ENTREVISTA. Este rascunho não libera implementação.
+Dossiê: [interview.md](interview.md), confirmado no H1.
 
 ## Problema, ator, valor e origem
 
@@ -36,9 +36,9 @@ Como gestor, quero ver quantas edições e trocas serão desfeitas antes de conf
 | ID | Regra | Fonte | Estado |
 | --- | --- | --- | --- |
 | RN-PLAN-184-01 | Publicar uma versão sobrescreve a escala diária do mês | PROV-001 | Aprovada |
-| RN-PLAN-184-02 | Só hoje e dias futuros são sobrescritos | PROV-002, PROV-013 | Aprovada; caso do turno iniciado em aberto |
+| RN-PLAN-184-02 | Só hoje e dias futuros são sobrescritos | PROV-002, PROV-013 | Aprovada; turno de hoje já iniciado não muda |
 | RN-PLAN-184-03 | Edições manuais são perdidas e trocas aprovadas são desfeitas | PROV-001 | Aprovada |
-| RN-PLAN-184-04 | A substituição alcança só pessoas do ciclo ou da versão anterior dele | PROV-006 | Confirmar no H1 |
+| RN-PLAN-184-04 | A substituição alcança só pessoas do ciclo ou da versão anterior dele | PROV-006 | Aprovada no H1 |
 
 ### Aceite comum às regras
 
@@ -62,13 +62,13 @@ Como gestor, quero ver quantas edições e trocas serão desfeitas antes de conf
 | FR-001 | Gravar a escala diária e o status do ciclo juntos, ou nada | 01 | US1 |
 | FR-002 | Limitar a substituição a hoje em diante, no fuso do ciclo, e às pessoas alcançadas | 02, 04 | US1, US2 |
 | FR-003 | Cancelar os turnos substituídos, preservar o histórico e não os exibir nem contar como escala vigente | 01 | US1 |
-| FR-004 | Cancelar, com motivo, trocas pendentes ou aprovadas cujo turno original ou de compensação foi substituído | 03 | US1 |
+| FR-004 | Cancelar, com motivo, trocas pendentes ou aprovadas cujo turno original ou de compensação foi substituído. Troca com um dia já cumprido é mantida e informada (PROV-015) | 03 | US1 |
 | FR-005 | Mostrar antes da confirmação o que será criado, cancelado e desfeito, sem bloquear | 03 | US3 |
 | FR-006 | Tratar a repetição da mesma versão como operação sem efeito | 01 | US1 |
 | FR-007 | Permitir publicar um ciclo retificado e guardar cada versão publicada | 01 | US2 |
-| FR-008 | Não gerar turno para folga, descanso, férias, atestado e falta. Treinamento e curso: `[NEEDS CLARIFICATION]` PROV-012 | 01 | US1 |
-| FR-009 | Ter hora de início e fim para cada dia de trabalho. Origem: `[NEEDS CLARIFICATION]` PROV-011 | 01 | US1 |
-| FR-010 | Aplicar ao ciclo as mesmas regras de jornada da escala diária, com limite semanal e repousos vigentes na data do turno (PROV-016). Intervalo, exceções e semana que cruza a mudança de limite: `[NEEDS CLARIFICATION]` PROV-014 | 01 | US1 |
+| FR-008 | Não gerar turno para folga, descanso, férias, atestado e falta. Treinamento e curso também não geram turno, mas aparecem para o colaborador (PROV-012) | 01 | US1 |
+| FR-009 | Ter hora de início e fim para cada dia de trabalho. Origem: horário padrão do ciclo, com ajuste por dia (PROV-011) | 01 | US1 |
+| FR-010 | Aplicar ao ciclo as mesmas regras de jornada da escala diária, com limite semanal e repousos vigentes na data do turno (PROV-016). Intervalo descontado (PROV-014, PROV-017) e semana de transição conforme PROV-018. Exceções legais dependem de revisão trabalhista | 01 | US1 |
 | FR-011 | Recusar a geração automática em mês com ciclo publicado | 01 | US1 |
 | FR-012 | Recusar a mesma pessoa no mesmo dia em dois ciclos publicados | 04 | US1 |
 | FR-013 | Exigir acesso do ator a todas as pessoas afetadas e registrar auditoria | 01 | US1 |
@@ -90,9 +90,9 @@ Fora do escopo: ponto, folha, envio de avisos (#175), novas legendas e migraçã
 
 ## Definition of Ready
 
-- [ ] Dossiê confirmado e perguntas PROV-011 a PROV-015 resolvidas.
+- [x] Dossiê confirmado e perguntas PROV-011 a PROV-015 resolvidas.
 - [x] Problema, ator, valor e aceite descritos.
-- [ ] Regras e casos de borda aprovados por completo.
-- [ ] Contrato REST revisado no H1.
+- [x] Regras e casos de borda aprovados por completo.
+- [x] Contrato REST revisado no H1.
 - [x] Dependências, riscos e pendências explícitos.
 - [x] Destino de encerramento: entrega oficial.

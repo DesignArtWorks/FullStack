@@ -20,7 +20,8 @@ begin
     foreach tenant_table in array array[
         'absences', 'ai_usage_logs', 'audit_logs', 'employees', 'invoices', 'management_closure',
         'management_edges', 'manager_assignments', 'messages', 'operational_capacities', 'projects',
-        'schedule_cycle_assignments', 'schedule_cycles', 'schedule_holidays',
+        'schedule_cycle_assignments', 'schedule_cycle_publication_items', 'schedule_cycle_publications',
+        'schedule_cycles', 'schedule_holidays',
         'schedule_validation_acknowledgements', 'sectors', 'shift_swap_requests', 'subscriptions',
         'team_invitations', 'time_records', 'users', 'work_posts', 'work_shifts'
     ] loop

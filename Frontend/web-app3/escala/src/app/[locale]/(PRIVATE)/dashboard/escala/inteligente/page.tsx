@@ -79,6 +79,9 @@ export default async function IntelligentSchedulePage({ searchParams }: Intellig
     }
   }
 
+  // As atribuicoes do ciclo identificam a pessoa pelo identificador publico.
+  const cycleUsuarios = usuarios.map((usuario) => ({ ...usuario, id: usuario.publicId ?? usuario.id }));
+
   const workspaceKey = [
     year,
     month,
@@ -102,7 +105,7 @@ export default async function IntelligentSchedulePage({ searchParams }: Intellig
       assignments={assignments}
       counters={counters}
       alerts={alerts}
-      usuarios={usuarios}
+      usuarios={cycleUsuarios}
       cycleLoadFailed={cycleLoadFailed}
     />
   );

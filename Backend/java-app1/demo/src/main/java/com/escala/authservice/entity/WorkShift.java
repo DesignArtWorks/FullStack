@@ -6,7 +6,9 @@ import org.hibernate.annotations.UuidGenerator;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -16,9 +18,6 @@ import java.time.LocalTime;
 @org.hibernate.annotations.Filter(name = "tenantFilter", condition = "company_id = :tenantId")
 @Table(
         name = "work_shifts",
-        uniqueConstraints = {
-                @UniqueConstraint(name = "uk_work_shift_employee_date", columnNames = {"employee_id", "shiftDate"})
-        },
         indexes = {
                 @Index(name = "idx_work_shifts_emp_date_status", columnList = "employee_id, shiftDate, status")
         }
@@ -64,6 +63,26 @@ public class WorkShift {
     private PadraoEscala padraoEscala = PadraoEscala.COMUM;
 
     private String notes;
+
+    /** Ciclo mensal que originou o turno. Nulo em turnos avulsos ou gerados fora do ciclo. */
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    private ScheduleCycle scheduleCycle;
+
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    private ScheduleCyclePublication cyclePublication;
+
+    /** Publicacao que substituiu este turno. O turno sai da escala vigente e fica no historico. */
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    private ScheduleCyclePublication cancelledByPublication;
+
+    @Enumerated(EnumType.STRING)
+    private ShiftStatus statusBeforeCancellation;
 
     @Version
     private Long version;

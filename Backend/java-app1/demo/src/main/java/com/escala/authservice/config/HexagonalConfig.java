@@ -4,6 +4,7 @@ import com.escala.authservice.core.common.port.out.EmployeeOutputPort;
 import com.escala.authservice.core.contact.port.ContactOutputPort;
 import com.escala.authservice.core.contact.usecase.SubmitContactUseCase;
 import com.escala.authservice.core.scheduling.application.GenerateScheduleService;
+import com.escala.authservice.core.scheduling.domain.publication.CyclePublicationPlanner;
 import com.escala.authservice.core.scheduling.port.out.WorkShiftOutputPort;
 import com.escala.authservice.core.learning.application.LearningProgressService;
 import com.escala.authservice.core.learning.port.out.LearningProgressOutputPort;
@@ -16,6 +17,8 @@ import com.escala.authservice.core.company.port.out.CompanyPersistencePort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.Clock;
 
 @Configuration
 public class HexagonalConfig {
@@ -49,6 +52,16 @@ public class HexagonalConfig {
             EmployeeOutputPort employeeOutputPort
     ) {
         return new GenerateScheduleService(workShiftOutputPort, employeeOutputPort);
+    }
+
+    @Bean
+    public CyclePublicationPlanner cyclePublicationPlanner() {
+        return new CyclePublicationPlanner();
+    }
+
+    @Bean
+    public Clock clock() {
+        return Clock.systemUTC();
     }
 
     @Bean

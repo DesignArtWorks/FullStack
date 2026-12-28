@@ -38,6 +38,7 @@ public class ScheduleService {
     private final CurrentEmployeeResolver currentEmployeeResolver;
     private final com.escala.authservice.core.scheduling.application.GenerateScheduleService generateScheduleUseCase;
     private final DistributedLockService distributedLockService;
+    private final ScheduleCycleRepository scheduleCycleRepository;
     private final LaborRuleEngine laborRuleEngine = new LaborRuleEngine();
 
     private Company resolveCompany(String userEmail) {
@@ -324,6 +325,12 @@ public class ScheduleService {
         DistributedLockService.LockHandle lockHandle =
                 distributedLockService.acquireScheduleGenerationLock(company.getId(), request.getYear(), request.getMonth());
         try {
+            if (scheduleCycleRepository.existsByCompanyIdAndYearAndMonthAndStatusIn(
+                    company.getId(), request.getYear(), request.getMonth(),
+                    List.of(ScheduleCycleStatus.PUBLICADO, ScheduleCycleStatus.RETIFICADO))) {
+                throw new IllegalStateException(
+                        "Este mes tem um ciclo publicado. Altere a escala pelo ciclo mensal.");
+            }
             var generated = generateScheduleUseCase.generate(request, company.getId());
 
             auditLogService.record(
