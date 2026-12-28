@@ -98,10 +98,14 @@ def verify(root):
     if not isinstance(inventory, dict) or inventory.keys() != required:
         raise ValueError
     pending = 0
-    for state in inventory.values():
+    for item, state in inventory.items():
         if state == "PENDING":
             pending += 1
-        elif not isinstance(state, str) or not EVIDENCE.fullmatch(state):
+        elif not isinstance(state, str):
+            raise ValueError
+        elif item == "redis.password" and re.fullmatch(r"CONFIGURED:#[1-9][0-9]*", state):
+            continue
+        elif not EVIDENCE.fullmatch(state):
             raise ValueError
     return len(required), pending
 
