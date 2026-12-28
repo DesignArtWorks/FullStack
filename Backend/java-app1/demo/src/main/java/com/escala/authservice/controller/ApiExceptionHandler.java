@@ -37,6 +37,10 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiError> handleResponseStatus(ResponseStatusException ex, HttpServletRequest request) {
         HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        if (status == HttpStatus.SERVICE_UNAVAILABLE) {
+            return error(status, "SERVICE_UNAVAILABLE", "Servico temporariamente indisponivel.",
+                    ex, request, false);
+        }
         if (status == null || status.is5xxServerError()) {
             return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
                     "Nao foi possivel concluir a operacao.", ex, request, true);
