@@ -15,7 +15,7 @@ Dossiê: [interview.md](interview.md). Gate: PENDING. Execução por fases.
 
 ## Desenho técnico proposto
 
-1. **Dados.** Migration aditiva: origem, versão do ciclo e publicação que cancelou o turno em `work_shifts`, com o mesmo vínculo de cancelamento nas trocas; início e fim nas atribuições; tabela com a cópia de cada versão publicada; restrição única de ciclo, pessoa e dia nas atribuições. Conferir duplicatas antes de criar a restrição.
+1. **Dados.** Migration aditiva: origem, versão do ciclo e publicação que cancelou o turno em `work_shifts`, com o mesmo vínculo de cancelamento e o status anterior nas trocas e nos turnos; início e fim nas atribuições; tabela com a cópia de cada versão publicada; restrição única de ciclo, pessoa e dia nas atribuições. Conferir duplicatas antes de criar a restrição.
 2. **Caso de uso.** Um serviço de domínio puro recebe ciclo, turnos atuais, trocas e data atual e devolve o que criar e cancelar. A persistência fica em adapter, seguindo o padrão de `core/scheduling`.
 3. **Transação.** Publicação, turnos, trocas, cópia e auditoria no mesmo commit do PostgreSQL. Cancelar antes de inserir, com flush entre os passos, para respeitar o índice único de turno ativo.
 4. **Concorrência.** Bloqueio por empresa e mês, compartilhado com a geração e mantido até o fim da transação. `@Version` e índice único são a garantia final; Redis não substitui o banco (CON-05).
@@ -58,4 +58,6 @@ Sem mensageria, dependência ou serviço AWS novos. Para 200 pessoas, são cerca
 
 ## Recuperação
 
-Desligar a sincronização por configuração devolve a publicação ao comportamento atual. A migration é aditiva e pode permanecer. Após uma publicação com defeito, a restauração volta ao estado anterior a ela, de hoje em diante e em operação auditada: cancela os turnos que ela criou e reativa os turnos e as trocas que ela cancelou. Reaplicar a versão defeituosa não é recuperação. Por isso, cada cancelamento registra a publicação que o causou, inclusive na primeira publicação, quando não há versão anterior do ciclo.
+Desligar a sincronização por configuração devolve a publicação ao comportamento atual. A migration é aditiva e pode permanecer. Após uma publicação com defeito, a restauração volta ao estado anterior a ela, de hoje em diante e em operação auditada: cancela os turnos que ela criou e reativa os turnos e as trocas que ela cancelou. Reaplicar a versão defeituosa não é recuperação. Por isso, cada cancelamento registra a publicação que o causou e o status anterior, que é o restaurado, inclusive na primeira publicação, quando não há versão anterior do ciclo.
+
+Só a publicação mais recente pode ser desfeita. Se um dia mudou depois dela, por edição ou troca decidida, a recuperação é recusada com a lista desses dias e nada muda até uma pessoa resolvê-los. Trocas ainda abertas sobre turnos da publicação desfeita são canceladas com motivo. Tudo ocorre em uma transação, sob o mesmo bloqueio por empresa e mês.

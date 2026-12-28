@@ -33,7 +33,7 @@ Nenhuma tarefa de código começa antes do H1.
 ## Fase 4 — US3 e entrega
 
 - [ ] T014 Criar a prévia no backend, BFF e tela, com conflito 409 (FR-005).
-- [ ] T017 Testar a recuperação após publicação com defeito, inclusive a primeira do mês (FR-003, FR-007).
+- [ ] T017 Testar a recuperação após publicação com defeito, inclusive a primeira do mês, com status anterior de cada troca, edição posterior, troca aberta depois e publicação mais nova (FR-003, FR-004, FR-007).
 - [ ] T015 Atualizar `OpenApiController` e documentação do contrato.
 - [ ] T016 Executar lint, typecheck, build, testes, Docker, health e OpenAPI; anexar evidências à #37 e à #99.
 
