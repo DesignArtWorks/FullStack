@@ -14,12 +14,15 @@ class CompanyLockRepositoryImpl implements CompanyLockRepository {
 
     @Override
     public Optional<Company> lockById(UUID id) {
-        Company company = entityManager.find(Company.class, id);
-        if (company == null) {
-            return Optional.empty();
-        }
-        // Uma consulta com lock nao atualiza a instancia ja gerenciada; o refresh trava e recarrega.
-        entityManager.refresh(company, LockModeType.PESSIMISTIC_WRITE);
-        return Optional.of(company);
+        Optional<Company> locked = entityManager
+                .createQuery("select c from Company c where c.id = :id", Company.class)
+                .setParameter("id", id)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultStream()
+                .findFirst();
+        // A consulta trava so a linha da empresa, mas nao atualiza a instancia ja gerenciada. O refresh vem
+        // separado e sem lock: com lock, o cascade travaria tambem o endereco e abriria caminho para deadlock.
+        locked.ifPresent(entityManager::refresh);
+        return locked;
     }
 }

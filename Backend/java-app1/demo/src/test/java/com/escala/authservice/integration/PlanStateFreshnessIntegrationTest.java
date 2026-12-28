@@ -11,6 +11,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 @DisplayName("Plano: decisoes usam o estado commitado por outras transacoes")
 class PlanStateFreshnessIntegrationTest extends AbstractIntegrationTest {
@@ -27,6 +28,8 @@ class PlanStateFreshnessIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("travar a empresa atualiza o plano ja carregado na transacao")
     void lockRefreshesLoadedCompany() {
         Company company = persistCompany("empresa-a");
+        company.setCity("Recife");
+        companyRepository.saveAndFlush(company);
 
         String planAfterLock = new TransactionTemplate(transactionManager).execute(status -> {
             Company loaded = companyRepository.findById(company.getId()).orElseThrow();
@@ -36,6 +39,23 @@ class PlanStateFreshnessIntegrationTest extends AbstractIntegrationTest {
         });
 
         assertThat(planAfterLock).isEqualTo("ESSENTIAL");
+    }
+
+    @Test
+    @DisplayName("travar a empresa nao trava o endereco, que a edicao cadastral grava antes da empresa")
+    void lockDoesNotReachAddress() {
+        Company company = persistCompany("empresa-a");
+        company.setCity("Recife");
+        companyRepository.saveAndFlush(company);
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            companyRepository.lockById(company.getId());
+
+            assertThatCode(() -> commitConcurrently("""
+                    with livre as (select id from addresses where id = (select address_id from companies where id = ?) for update nowait)
+                    update addresses set city = 'Olinda' where id in (select id from livre)
+                    """, company.getId())).doesNotThrowAnyException();
+        });
     }
 
     @Test
