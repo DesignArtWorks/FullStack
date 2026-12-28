@@ -207,6 +207,35 @@ class ConcurrencyHttpIntegrationTest extends AbstractHttpIntegrationTest {
             assertThat(count(results, 200)).as("cadastros aceitos").isEqualTo(1);
             assertThat(employeeRepository.countByActiveTrueAndCompanyId(company.getId())).isEqualTo(20);
         }
+
+        @Test
+        @DisplayName("reativacoes simultaneas no ultimo slot do plano nao ultrapassam o limite")
+        void parallelReactivationsRespectPlanLimit() throws Exception {
+            // FREE permite 5 ativos; o dono ja conta 1, entao semeamos 3 e sobra um unico slot.
+            for (int i = 0; i < 3; i++) {
+                employeeRepository.saveAndFlush(Employee.builder()
+                        .fullName("Seed " + i).email("seed" + i + "@empresa-a.test").active(true).company(company).build());
+            }
+            List<Employee> inactive = new ArrayList<>();
+            for (int i = 0; i < PARALLEL; i++) {
+                inactive.add(employeeRepository.saveAndFlush(Employee.builder()
+                        .fullName("Inativo " + i).email("inativo" + i + "@empresa-a.test").active(false).company(company).build()));
+            }
+            java.util.concurrent.atomic.AtomicInteger sequence = new java.util.concurrent.atomic.AtomicInteger();
+
+            List<HttpResult> results = inParallel(PARALLEL, () -> {
+                Employee target = inactive.get(sequence.getAndIncrement());
+                Map<String, Object> body = new LinkedHashMap<>();
+                body.put("fullName", target.getFullName());
+                body.put("email", target.getEmail());
+                body.put("active", true);
+                return send("PUT", "/api/v1/employees/" + target.getId(), managerToken, body, null);
+            });
+
+            assertThat(results).allSatisfy(r -> assertThat(r.status()).isNotEqualTo(500));
+            assertThat(count(results, 200)).as("reativacoes aceitas").isEqualTo(1);
+            assertThat(employeeRepository.countByActiveTrueAndCompanyId(company.getId())).isEqualTo(5);
+        }
     }
 
     @Nested
