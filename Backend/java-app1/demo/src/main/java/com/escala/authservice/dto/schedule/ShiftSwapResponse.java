@@ -15,6 +15,7 @@ public record ShiftSwapResponse(
         String comments,
         String adminComments,
         String status,
+        String cancellationReason,
         OffsetDateTime createdAt,
         OffsetDateTime decidedAt,
         Long version
@@ -31,6 +32,7 @@ public record ShiftSwapResponse(
                 swap.getComments(),
                 swap.getAdminComments(),
                 swap.getStatus() == null ? null : swap.getStatus().name(),
+                swap.getCancellationReason(),
                 swap.getCreatedAt(),
                 swap.getDecidedAt(),
                 swap.getVersion()

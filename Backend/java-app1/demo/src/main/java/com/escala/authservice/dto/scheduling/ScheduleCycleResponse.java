@@ -1,5 +1,6 @@
 package com.escala.authservice.dto.scheduling;
 
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -16,6 +17,9 @@ public record ScheduleCycleResponse(
         OffsetDateTime archivedAt,
         String archivedBy,
         OffsetDateTime createdAt,
-        OffsetDateTime updatedAt
+        OffsetDateTime updatedAt,
+        LocalTime defaultStartTime,
+        LocalTime defaultEndTime,
+        CyclePublicationResponse publication
 ) {
 }

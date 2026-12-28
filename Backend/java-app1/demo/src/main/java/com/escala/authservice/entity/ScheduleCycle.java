@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -55,6 +56,10 @@ public class ScheduleCycle {
     @Column(nullable = false)
     @Builder.Default
     private int businessVersion = 1;
+
+    private LocalTime defaultStartTime;
+
+    private LocalTime defaultEndTime;
 
     private OffsetDateTime publishedAt;
 

@@ -4,6 +4,7 @@ import com.escala.authservice.dto.scheduling.AcknowledgeValidationAlertRequest;
 import com.escala.authservice.dto.scheduling.CycleAssignmentResponse;
 import com.escala.authservice.dto.scheduling.CycleAssignmentsRequest;
 import com.escala.authservice.dto.scheduling.CycleCounterResponse;
+import com.escala.authservice.dto.scheduling.CyclePublicationResponse;
 import com.escala.authservice.dto.scheduling.CycleValidationAlertResponse;
 import com.escala.authservice.dto.scheduling.HolidayRequest;
 import com.escala.authservice.dto.scheduling.HolidayResponse;
@@ -17,6 +18,7 @@ import com.escala.authservice.entity.ScheduleCycle;
 import com.escala.authservice.entity.ScheduleCycleAssignment;
 import com.escala.authservice.entity.ScheduleHoliday;
 import com.escala.authservice.entity.ScheduleValidationAcknowledgement;
+import com.escala.authservice.service.CycleShiftPublicationService;
 import com.escala.authservice.service.ScheduleCycleAssignmentService;
 import com.escala.authservice.service.ScheduleCyclePublicationService;
 import com.escala.authservice.service.ScheduleCycleService;
@@ -58,6 +60,7 @@ public class SchedulingController {
     private final ScheduleCycleValidationService scheduleCycleValidationService;
     private final ScheduleValidationAcknowledgementService scheduleValidationAcknowledgementService;
     private final ScheduleCyclePublicationService scheduleCyclePublicationService;
+    private final CycleShiftPublicationService cycleShiftPublicationService;
 
     @GetMapping("/month-calendar")
     public MonthCalendarResponse monthCalendar(
@@ -197,7 +200,10 @@ public class SchedulingController {
             @PathVariable UUID id,
             Authentication authentication
     ) {
-        return toResponse(scheduleCyclePublicationService.publish(authentication.getName(), id));
+        ScheduleCycle cycle = scheduleCyclePublicationService.publish(authentication.getName(), id);
+        return toResponse(cycle, cycleShiftPublicationService.findCurrent(cycle)
+                .map(CyclePublicationResponse::from)
+                .orElse(null));
     }
 
     @PostMapping("/cycles/{id}/rectify")
@@ -256,6 +262,10 @@ public class SchedulingController {
     }
 
     private ScheduleCycleResponse toResponse(ScheduleCycle cycle) {
+        return toResponse(cycle, null);
+    }
+
+    private ScheduleCycleResponse toResponse(ScheduleCycle cycle, CyclePublicationResponse publication) {
         return new ScheduleCycleResponse(
                 cycle.getPublicId().toString(),
                 cycle.getYear(),
@@ -269,7 +279,10 @@ public class SchedulingController {
                 cycle.getArchivedAt(),
                 cycle.getArchivedBy() == null ? null : cycle.getArchivedBy().getEmail(),
                 cycle.getCreatedAt(),
-                cycle.getUpdatedAt()
+                cycle.getUpdatedAt(),
+                cycle.getDefaultStartTime(),
+                cycle.getDefaultEndTime(),
+                publication
         );
     }
 
@@ -283,7 +296,9 @@ public class SchedulingController {
                 assignment.getLegendLabel(),
                 assignment.getLegendImpact(),
                 assignment.getPlannedMinutes(),
-                assignment.getModality().name()
+                assignment.getModality().name(),
+                assignment.getStartTime(),
+                assignment.getEndTime()
         );
     }
 

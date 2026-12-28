@@ -73,6 +73,10 @@ public class ShiftSwapService {
              throw new org.springframework.security.access.AccessDeniedException("Escala nao pertence a sua empresa");
         }
 
+        if (originalShift.getStatus() == ShiftStatus.CANCELLED) {
+            throw new IllegalStateException("Esta escala foi cancelada ou substituida. Atualize a tela e tente novamente.");
+        }
+
         if (shiftSwapRequestRepository.existsByOriginalShiftIdAndStatusIn(
                 originalShift.getId(), List.of(SwapStatus.PENDING, SwapStatus.COLLEAGUE_APPROVED))) {
             throw new IllegalStateException("Ja existe uma solicitacao de troca aberta para esta escala");
@@ -119,6 +123,10 @@ public class ShiftSwapService {
             throw new IllegalStateException("Solicitacao ja decidida");
         }
 
+        if (request.isApproved() && swap.getOriginalShift().getStatus() == ShiftStatus.CANCELLED) {
+            throw new IllegalStateException("A escala original foi cancelada ou substituida. Rejeite a troca e peca uma nova.");
+        }
+
         FluxoTrocaEscala fluxo = new FluxoTrocaEscala(toDomainStatus(swap.getStatus()));
         StatusTroca statusGestor = fluxo.decidirPeloGestor(request.isApproved());
         swap.setStatus(toPersistenceStatus(statusGestor));
@@ -132,7 +140,7 @@ public class ShiftSwapService {
                     swap.getCompensationDate(),
                     ShiftStatus.CANCELLED
             )) {
-                workShiftRepository.save(WorkShift.builder()
+                swap.setCompensationShift(workShiftRepository.save(WorkShift.builder()
                         .employee(swap.getRequester())
                         .shiftDate(swap.getCompensationDate())
                         .startTime(originalShift.getStartTime())
@@ -140,7 +148,8 @@ public class ShiftSwapService {
                         .status(ShiftStatus.SCHEDULED)
                         .workMode(originalShift.getWorkMode())
                         .notes("Compensacao da troca #" + swap.getId())
-                        .build());
+                        .scheduleCycle(originalShift.getScheduleCycle())
+                        .build()));
             }
             originalShift.setStatus(ShiftStatus.CANCELLED);
             workShiftRepository.save(originalShift);

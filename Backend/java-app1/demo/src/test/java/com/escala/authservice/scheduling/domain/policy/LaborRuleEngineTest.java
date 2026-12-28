@@ -47,17 +47,78 @@ class LaborRuleEngineTest {
     @Test
     void rejeitaJornadaSemanalAcimaDoLimiteConfigurado() {
         List<JornadaPlanejada> anteriores = List.of(
-                jornada(segunda, LocalTime.of(8, 0), LocalTime.of(16, 0)),
-                jornada(segunda.plusDays(1), LocalTime.of(8, 0), LocalTime.of(16, 0)),
-                jornada(segunda.plusDays(2), LocalTime.of(8, 0), LocalTime.of(16, 0)),
-                jornada(segunda.plusDays(3), LocalTime.of(8, 0), LocalTime.of(16, 0)),
-                jornada(segunda.plusDays(4), LocalTime.of(8, 0), LocalTime.of(16, 0))
+                jornada(segunda, LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                jornada(segunda.plusDays(1), LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                jornada(segunda.plusDays(2), LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                jornada(segunda.plusDays(3), LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                jornada(segunda.plusDays(4), LocalTime.of(8, 0), LocalTime.of(17, 0))
         );
         JornadaPlanejada sabado = jornada(segunda.plusDays(5), LocalTime.of(8, 0), LocalTime.of(13, 0));
 
         ResultadoValidacaoRegras resultado = engine.validar(sabado, anteriores);
 
         assertFalse(resultado.aprovado());
+    }
+
+    @Test
+    void aceitaCincoDiasDeNoveHorasComIntervaloDescontado() {
+        assertTrue(validaSemanaDeCincoDias(segunda, LocalTime.of(17, 0)).aprovado());
+    }
+
+    @Test
+    void aplicaQuarentaEDuasHorasNaDataDeVigencia() {
+        LocalDate antes = LocalDate.of(2026, 12, 7);
+        LocalDate depois = LocalDate.of(2026, 12, 21);
+
+        // Cinco dias de 08:00 as 17:30 somam 42h30 sem o intervalo.
+        assertTrue(validaSemanaDeCincoDias(antes, LocalTime.of(17, 30)).aprovado());
+        assertFalse(validaSemanaDeCincoDias(depois, LocalTime.of(17, 30)).aprovado());
+        assertTrue(validaSemanaDeCincoDias(depois, LocalTime.of(17, 0)).aprovado());
+    }
+
+    @Test
+    void naSemanaDaMudancaValeOLimiteDaDataDeCadaTurno() {
+        LocalDate segundaDaMudanca = LocalDate.of(2026, 12, 14);
+        List<JornadaPlanejada> semana = java.util.stream.IntStream.range(0, 5)
+                .mapToObj(i -> jornada(segundaDaMudanca.plusDays(i), LocalTime.of(8, 0), LocalTime.of(17, 30)))
+                .toList();
+
+        assertTrue(engine.validar(semana.get(1), semOutro(semana, 1)).aprovado());
+        assertFalse(engine.validar(semana.get(2), semOutro(semana, 2)).aprovado());
+    }
+
+    @Test
+    void aplicaQuarentaHorasAPartirDeDezembroDe2027() {
+        assertFalse(validaSemanaDeCincoDias(LocalDate.of(2027, 12, 20), LocalTime.of(17, 15)).aprovado());
+        assertTrue(validaSemanaDeCincoDias(LocalDate.of(2027, 12, 20), LocalTime.of(17, 0)).aprovado());
+    }
+
+    @Test
+    void exigeDoisRepousosSemanaisAPartirDaVigencia() {
+        LocalDate antes = LocalDate.of(2026, 12, 7);
+        LocalDate depois = LocalDate.of(2026, 12, 21);
+
+        assertTrue(engine.validar(curta(antes.plusDays(5)), cincoDiasCurtos(antes)).aprovado());
+        assertFalse(engine.validar(curta(depois.plusDays(5)), cincoDiasCurtos(depois)).aprovado());
+    }
+
+    private ResultadoValidacaoRegras validaSemanaDeCincoDias(LocalDate inicio, LocalTime fim) {
+        List<JornadaPlanejada> anteriores = java.util.stream.IntStream.range(0, 4)
+                .mapToObj(i -> jornada(inicio.plusDays(i), LocalTime.of(8, 0), fim))
+                .toList();
+        return engine.validar(jornada(inicio.plusDays(4), LocalTime.of(8, 0), fim), anteriores);
+    }
+
+    private JornadaPlanejada curta(LocalDate data) {
+        return jornada(data, LocalTime.of(8, 0), LocalTime.of(12, 0));
+    }
+
+    private List<JornadaPlanejada> cincoDiasCurtos(LocalDate inicio) {
+        return java.util.stream.IntStream.range(0, 5).mapToObj(i -> curta(inicio.plusDays(i))).toList();
+    }
+
+    private static List<JornadaPlanejada> semOutro(List<JornadaPlanejada> semana, int indice) {
+        return semana.stream().filter(jornada -> jornada != semana.get(indice)).toList();
     }
 
     @Test
@@ -78,11 +139,11 @@ class LaborRuleEngineTest {
         );
         LaborRuleEngine engineConfigurado = new LaborRuleEngine(parametros);
         List<JornadaPlanejada> anteriores = List.of(
-                jornada(segunda, LocalTime.of(8, 0), LocalTime.of(16, 0)),
-                jornada(segunda.plusDays(1), LocalTime.of(8, 0), LocalTime.of(16, 0)),
-                jornada(segunda.plusDays(2), LocalTime.of(8, 0), LocalTime.of(16, 0)),
-                jornada(segunda.plusDays(3), LocalTime.of(8, 0), LocalTime.of(16, 0)),
-                jornada(segunda.plusDays(4), LocalTime.of(8, 0), LocalTime.of(16, 0))
+                jornada(segunda, LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                jornada(segunda.plusDays(1), LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                jornada(segunda.plusDays(2), LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                jornada(segunda.plusDays(3), LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                jornada(segunda.plusDays(4), LocalTime.of(8, 0), LocalTime.of(17, 0))
         );
         JornadaPlanejada sabado = jornada(segunda.plusDays(5), LocalTime.of(8, 0), LocalTime.of(9, 0));
 
