@@ -75,6 +75,7 @@ services:
       MAVEN_CONFIG: /tmp/.m2
       MAVEN_USER_HOME: /tmp/.m2
       SPRING_PROFILES_ACTIVE: development
+      APPLICATION_SEED_ENABLED: ${APPLICATION_SEED_ENABLED:-false}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${ESCALA_DB_NAME:-escala_core}
