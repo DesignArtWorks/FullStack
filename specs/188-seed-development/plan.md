@@ -35,3 +35,18 @@ FR-05 usa DemoAccountGuard na inicialização e uma fixture isolada em scripts/s
 | CON-07 | N/A | Não há mudança visual ou comercial. |
 | CON-08 | Parcial | Evidências locais em tasks.md. CI ainda pendente. |
 | CON-09 | Pendente | Revisão H2 pelo responsável, publicação, checks e PR para develop. Sem promoção para main. |
+
+## Retomada do Draft #201
+
+A revisão de FR-06 substitui a decisão inicial de manter BEFORE. Reproduzir em CapacityTriggerIntegrationTest antes da correção. Ajustar o gatilho da migração V2026122801 ainda em Draft e ensaiada somente em bancos descartáveis. Validar após a instrução usando OLD e o conjunto resultante, preservando o critério de turno contido na janela. Não alterar API, entidades, dados locais ou permissões. Constitution Check inicial acima reaplicado. CON-03, CON-04 e CON-08 em revalidação. CON-09 pendente de revisão do Draft.
+
+## Revisão T006 antes da atualização do PR
+
+- CON-01 e CON-02 permanecem atendidos. Apenas persistência e teste de integração do backend.
+- CON-03 e CON-04 verificados por isolamento de empresa e validação da perda de cobertura de origem.
+- CON-05 preservado por rollback da instrução rejeitada e fixtures sintéticas.
+- CON-06 e CON-07 sem mudanças de contrato ou tela.
+- CON-08 com resultados locais em tasks.md. A CI deve validar a nova revisão.
+- CON-09 permanece pendente de revisão e integração via PR. Sem autorização para merge.
+
+Ajuste de versão ainda não integrada. A mudança de checksum requer recriar apenas os bancos descartáveis de ensaio que já aplicaram a versão inicial. Se houver aplicação em base persistente, interromper a adoção e preparar migração adicional sem apagar dados ou mascarar o histórico. A verificação opera por instrução e não serializa alterações em transações concorrentes. Falha de capacidade deve reverter a instrução. Para rollback da entrega, corrigir por PR sem reativar seed por omissão.
