@@ -14,4 +14,4 @@ Dívida existente: os services continuam consultando repositories JPA diretament
 - CON-06 PASS. Sem mudança REST.
 - CON-07 N/A. Sem interface.
 - CON-08 PASS local. Evidências em [tarefas](tasks.md).
-- CON-09 PENDING. H2, envio da branch, PR e CI.
+- CON-09 PENDING. H2 aprovado; faltam CI e merge.

@@ -10,4 +10,4 @@ Interlocutor: Wemerson. Data: 28/12/2026. Estado: decisões registradas a partir
 | PROV-004 | A empresa do turno é a do funcionário na criação | [PRESSUPOSTO] | proposta apresentada; nenhum fluxo muda funcionário de empresa. Confirmar em H2 |
 | PROV-005 | Ausências e ciências recebem a mesma proteção | [PRESSUPOSTO] | mesma lacuna; confirmar em H2 |
 
-Aberta: aprovação de H2 sobre o diff. Dono: Wemerson. Bloqueia o envio da branch e o PR.
+H2 aprovado por Wemerson em 28/12/2026 ("já revisei pode enviar"), com PROV-004 e PROV-005 descritos na revisão. O merge continua sendo decisão humana.

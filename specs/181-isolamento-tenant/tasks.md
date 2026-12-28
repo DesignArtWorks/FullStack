@@ -6,7 +6,7 @@
 - [x] T003 · FR-02, FR-06. `V2026122801` e entidades.
 - [x] T004 · FR-03, FR-04. `V2026122802`, usuário de execução e verificação na subida.
 - [x] T005 · FR-01 a FR-06. Suíte completa e ensaio de atualização de um banco local anterior.
-- [ ] H2 · Revisão humana do diff.
+- [x] H2 · Wemerson revisou o diff e autorizou o envio (28/12/2026).
 - [ ] T006 · Envio da branch, PR para `develop` e CI.
 
 | Requisito | Verificação |
