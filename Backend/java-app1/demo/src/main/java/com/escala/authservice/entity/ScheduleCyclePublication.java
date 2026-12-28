@@ -55,6 +55,9 @@ public class ScheduleCyclePublication {
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     private User publishedBy;
 
+    /** Fim da gravacao no relogio do banco. O que mudou depois impede desfazer a publicacao. */
+    private OffsetDateTime appliedAt;
+
     @Column(nullable = false)
     private int createdShifts;
 

@@ -2,8 +2,10 @@ package com.escala.authservice.core.scheduling.adapter;
 
 import com.escala.authservice.core.scheduling.domain.publication.CurrentShift;
 import com.escala.authservice.core.scheduling.domain.publication.CurrentSwap;
+import com.escala.authservice.core.scheduling.domain.publication.LaterChange;
 import com.escala.authservice.core.scheduling.domain.publication.PersonDay;
 import com.escala.authservice.core.scheduling.domain.publication.PublicationPlan;
+import com.escala.authservice.core.scheduling.domain.publication.UndoPlan;
 import com.escala.authservice.core.scheduling.port.out.CyclePublicationPort;
 import com.escala.authservice.entity.CyclePublicationStatus;
 import com.escala.authservice.entity.Employee;
@@ -17,18 +19,23 @@ import com.escala.authservice.entity.ShiftSwapRequest;
 import com.escala.authservice.entity.SwapStatus;
 import com.escala.authservice.entity.User;
 import com.escala.authservice.entity.WorkShift;
+import com.escala.authservice.repository.AbsenceRepository;
 import com.escala.authservice.repository.ScheduleCycleAssignmentRepository;
 import com.escala.authservice.repository.ScheduleCyclePublicationItemRepository;
 import com.escala.authservice.repository.ScheduleCyclePublicationRepository;
 import com.escala.authservice.repository.ScheduleCycleRepository;
 import com.escala.authservice.repository.ShiftSwapRequestRepository;
+import com.escala.authservice.repository.TimeRecordRepository;
 import com.escala.authservice.repository.WorkShiftRepository;
+import com.escala.authservice.scheduling.domain.enums.PadraoEscala;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -38,7 +45,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor
@@ -55,6 +64,8 @@ public class CyclePublicationPersistenceAdapter implements CyclePublicationPort 
     private final ScheduleCyclePublicationItemRepository itemRepository;
     private final WorkShiftRepository workShiftRepository;
     private final ShiftSwapRequestRepository swapRepository;
+    private final AbsenceRepository absenceRepository;
+    private final TimeRecordRepository timeRecordRepository;
 
     @Override
     public Optional<ScheduleCyclePublication> findCurrent(ScheduleCycle cycle) {
@@ -112,7 +123,7 @@ public class CyclePublicationPersistenceAdapter implements CyclePublicationPort 
         }
         return swapRepository.findReversible(companyId, employeeIds, REVERSIBLE_SWAPS, from)
                 .stream()
-                .map(this::toDomain)
+                .map(swap -> toDomain(swap, swap.getStatus()))
                 .toList();
     }
 
@@ -150,7 +161,163 @@ public class CyclePublicationPersistenceAdapter implements CyclePublicationPort 
         restoreShifts(plan.shiftsToRestore());
         createShifts(cycle, publication, assignments, plan);
         workShiftRepository.flush();
+        publication.setAppliedAt(publicationRepository.databaseNow().atOffset(ZoneOffset.UTC));
         return publication;
+    }
+
+    @Override
+    public Set<UUID> editedShifts(UUID companyId, Collection<UUID> shiftIds) {
+        List<WorkShift> shifts = workShiftRepository.findAllById(shiftIds);
+        Set<UUID> publications = shifts.stream()
+                .map(WorkShift::getCyclePublication)
+                .filter(Objects::nonNull)
+                .map(ScheduleCyclePublication::getId)
+                .collect(Collectors.toSet());
+        Map<String, ScheduleCyclePublicationItem> items = publications.isEmpty() ? Map.of()
+                : itemRepository.findByCompanyIdAndPublicationIdIn(companyId, publications).stream()
+                        .collect(Collectors.toMap(
+                                item -> itemKey(item.getPublication(), item.getEmployee(), item.getAssignmentDate()),
+                                Function.identity()));
+        return shifts.stream()
+                .filter(shift -> shift.getCyclePublication() == null || !samePlan(shift, items.get(
+                        itemKey(shift.getCyclePublication(), shift.getEmployee(), shift.getShiftDate()))))
+                .map(WorkShift::getId)
+                .collect(Collectors.toSet());
+    }
+
+    private static String itemKey(ScheduleCyclePublication publication, Employee employee, LocalDate date) {
+        return publication.getId() + "|" + employee.getId() + "|" + date;
+    }
+
+    private static boolean samePlan(WorkShift shift, ScheduleCyclePublicationItem item) {
+        return item != null
+                && shift.getStartTime().equals(item.getStartTime())
+                && shift.getEndTime().equals(item.getEndTime())
+                && shift.getWorkMode().name().equals(item.getModality().name())
+                && shift.getPadraoEscala() == PadraoEscala.COMUM
+                && (shift.getNotes() == null || shift.getNotes().isBlank());
+    }
+
+    @Override
+    public Set<PersonDay> manuallyRemovedDays(ScheduleCyclePublication publication, LocalDate from) {
+        List<WorkShift> removed = workShiftRepository
+                .findCreatedByPublication(publication.getCompany().getId(), publication.getId()).stream()
+                .filter(shift -> shift.getStatus() == ShiftStatus.CANCELLED && shift.getCancelledByPublication() == null)
+                .filter(shift -> !shift.getShiftDate().isBefore(from))
+                .toList();
+        if (removed.isEmpty()) {
+            return Set.of();
+        }
+        Set<UUID> swapped = swapRepository.findOriginalShiftIds(
+                removed.stream().map(WorkShift::getId).toList(), List.of(SwapStatus.APPROVED, SwapStatus.EFFECTIVE));
+        return removed.stream()
+                .filter(shift -> !swapped.contains(shift.getId()))
+                .map(shift -> new PersonDay(shift.getEmployee().getId(), shift.getShiftDate()))
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    public Optional<ScheduleCyclePublication> findPrevious(ScheduleCycle cycle) {
+        return publicationRepository.findFirstByCompanyIdAndCycleIdAndStatusOrderByBusinessVersionDesc(
+                cycle.getCompany().getId(), cycle.getId(), CyclePublicationStatus.SUPERSEDED);
+    }
+
+    @Override
+    public Set<PersonDay> daysOf(ScheduleCyclePublication publication) {
+        return itemRepository.findByCompanyIdAndPublicationIdIn(
+                        publication.getCompany().getId(), List.of(publication.getId())).stream()
+                .map(item -> new PersonDay(item.getEmployee().getId(), item.getAssignmentDate()))
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    public Set<PersonDay> workDaysOf(ScheduleCyclePublication publication) {
+        return itemRepository.findByCompanyIdAndPublicationIdIn(
+                        publication.getCompany().getId(), List.of(publication.getId())).stream()
+                .filter(item -> "WORKED".equals(item.getLegendImpact()))
+                .map(item -> new PersonDay(item.getEmployee().getId(), item.getAssignmentDate()))
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    public List<CurrentShift> shiftsCreatedBy(ScheduleCyclePublication publication) {
+        return workShiftRepository.findCreatedByPublication(publication.getCompany().getId(), publication.getId())
+                .stream().map(CyclePublicationPersistenceAdapter::toDomain).toList();
+    }
+
+    @Override
+    public List<CurrentShift> shiftsCancelledBy(ScheduleCyclePublication publication) {
+        return workShiftRepository.findCancelledByPublication(publication.getCompany().getId(), publication.getId())
+                .stream().map(CyclePublicationPersistenceAdapter::toDomain).toList();
+    }
+
+    @Override
+    public List<CurrentSwap> swapsCancelledBy(ScheduleCyclePublication publication) {
+        return swapRepository.findCancelledByPublication(publication.getCompany().getId(), publication.getId())
+                .stream().map(swap -> toDomain(swap, swap.getStatusBeforeCancellation())).toList();
+    }
+
+    @Override
+    public List<LaterChange> changesSince(
+            ScheduleCyclePublication publication, Collection<UUID> employeeIds, LocalDate from, OffsetDateTime dayStart) {
+        if (employeeIds.isEmpty()) {
+            return List.of();
+        }
+        UUID companyId = publication.getCompany().getId();
+        OffsetDateTime since = publication.getAppliedAt();
+        List<LaterChange> changes = new ArrayList<>();
+        workShiftRepository.findDaysChangedSince(companyId, employeeIds, from, since)
+                .forEach(day -> changes.add(new LaterChange(day.employeeId(), day.date(), LaterChange.Kind.SHIFT)));
+        absenceRepository.findDaysChangedSince(companyId, employeeIds, from, since)
+                .forEach(day -> changes.add(new LaterChange(day.employeeId(), day.date(), LaterChange.Kind.ABSENCE)));
+        swapRepository.findChangedSince(companyId, employeeIds, from, since).forEach(swap ->
+                Stream.of(swap.getOriginalShift().getShiftDate(), swap.getCompensationDate())
+                        .filter(date -> date != null && !date.isBefore(from))
+                        .forEach(date -> changes.add(
+                                new LaterChange(swap.getRequester().getId(), date, LaterChange.Kind.SWAP))));
+        timeRecordRepository.findEmployeesWithRecordsSince(
+                        companyId, employeeIds, since.isAfter(dayStart) ? since : dayStart)
+                .forEach(employeeId -> changes.add(new LaterChange(employeeId, from, LaterChange.Kind.ATTENDANCE)));
+        return changes;
+    }
+
+    @Override
+    public void undo(ScheduleCyclePublication publication, ScheduleCyclePublication previous, UndoPlan plan) {
+        cancelShifts(plan.shiftsToCancel(), publication);
+        List<WorkShift> returned = workShiftRepository.findAllById(plan.shiftsToCancelAgain());
+        returned.forEach(shift -> shift.setStatus(ShiftStatus.CANCELLED));
+        workShiftRepository.saveAll(returned);
+        workShiftRepository.flush();
+
+        List<WorkShift> restored = workShiftRepository.findAllById(plan.shiftsToRestore());
+        restored.forEach(shift -> {
+            shift.setStatus(shift.getStatusBeforeCancellation());
+            shift.setStatusBeforeCancellation(null);
+            shift.setCancelledByPublication(null);
+        });
+        workShiftRepository.saveAll(restored);
+        List<ShiftSwapRequest> swaps = swapRepository.findAllById(plan.swapsToRestore());
+        swaps.forEach(swap -> {
+            swap.setStatus(swap.getStatusBeforeCancellation());
+            swap.setStatusBeforeCancellation(null);
+            swap.setCancelledByPublication(null);
+            swap.setCancellationReason(null);
+        });
+        swapRepository.saveAll(swaps);
+
+        // O indice unico de versao vigente exige gravar a desfeita antes de reativar a anterior.
+        publication.setStatus(CyclePublicationStatus.UNDONE);
+        publicationRepository.saveAndFlush(publication);
+        if (previous != null) {
+            previous.setStatus(CyclePublicationStatus.CURRENT);
+            publicationRepository.saveAndFlush(previous);
+        }
+    }
+
+    @Override
+    public int nextVersion(ScheduleCycle cycle) {
+        Integer last = publicationRepository.findLastVersion(cycle.getCompany().getId(), cycle.getId());
+        return Math.max(cycle.getBusinessVersion(), last == null ? 0 : last) + 1;
     }
 
     private void cancelSwaps(Set<UUID> swapIds, ScheduleCyclePublication publication) {
@@ -222,11 +389,11 @@ public class CyclePublicationPersistenceAdapter implements CyclePublicationPort 
                 .build();
     }
 
-    private CurrentSwap toDomain(ShiftSwapRequest swap) {
+    private CurrentSwap toDomain(ShiftSwapRequest swap, SwapStatus status) {
         WorkShift original = swap.getOriginalShift();
         return new CurrentSwap(
                 swap.getId(),
-                swap.getStatus(),
+                status,
                 toDomain(original),
                 swap.getCompensationShift() == null ? null : toDomain(swap.getCompensationShift()),
                 !workShiftRepository.existsByEmployeeIdAndShiftDateAndStatusNot(
@@ -243,7 +410,8 @@ public class CyclePublicationPersistenceAdapter implements CyclePublicationPort 
                 shift.getEndTime(),
                 shift.getStatus(),
                 shift.getPadraoEscala(),
-                shift.getScheduleCycle() == null ? null : shift.getScheduleCycle().getId()
+                shift.getScheduleCycle() == null ? null : shift.getScheduleCycle().getId(),
+                shift.getVersion() == null ? 0 : shift.getVersion()
         );
     }
 }

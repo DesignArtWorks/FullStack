@@ -77,6 +77,7 @@ class MutatingEndpointInventoryIntegrationTest extends AbstractHttpIntegrationTe
             "POST /api/v1/scheduling/cycles/{id}/archive",
             "POST /api/v1/scheduling/cycles/{id}/publish",
             "POST /api/v1/scheduling/cycles/{id}/rectify",
+            "POST /api/v1/scheduling/cycles/{id}/undo-publication",
             "POST /api/v1/scheduling/cycles/{id}/validate",
             "POST /api/v1/scheduling/holidays",
             "POST /api/v1/team/invitations",

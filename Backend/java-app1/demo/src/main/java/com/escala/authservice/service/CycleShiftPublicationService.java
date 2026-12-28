@@ -6,7 +6,11 @@ import com.escala.authservice.core.scheduling.domain.publication.CyclePublicatio
 import com.escala.authservice.core.scheduling.domain.publication.PersonDay;
 import com.escala.authservice.core.scheduling.domain.publication.PlannedDay;
 import com.escala.authservice.core.scheduling.domain.publication.PublicationPlan;
+import com.escala.authservice.core.scheduling.domain.publication.PublicationReference;
 import com.escala.authservice.core.scheduling.port.out.CyclePublicationPort;
+import com.escala.authservice.dto.scheduling.CyclePublicationPreviewResponse;
+import com.escala.authservice.dto.scheduling.CyclePublicationPreviewResponse.Loss;
+import com.escala.authservice.dto.scheduling.CyclePublicationPreviewResponse.LossType;
 import com.escala.authservice.entity.Employee;
 import com.escala.authservice.entity.ScheduleCycle;
 import com.escala.authservice.entity.ScheduleCycleAssignment;
@@ -19,7 +23,6 @@ import com.escala.authservice.repository.ScheduleCycleAssignmentRepository;
 import com.escala.authservice.repository.WorkShiftRepository;
 import com.escala.authservice.scheduling.domain.enums.PadraoEscala;
 import com.escala.authservice.scheduling.domain.policy.JornadaPlanejada;
-import com.escala.authservice.scheduling.domain.policy.LaborRuleEngine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,9 +35,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -57,9 +60,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 @Slf4j
 public class CycleShiftPublicationService {
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final int MAX_LISTED_PROBLEMS = 5;
-    private static final int LABOR_RULE_WINDOW_DAYS = 7;
+    private static final int MAX_LISTED_LOSSES = 20;
 
     private final CyclePublicationPlanner planner;
     private final CyclePublicationPort publicationPort;
@@ -69,7 +70,6 @@ public class CycleShiftPublicationService {
     private final PolicyService policyService;
     private final AuditLogService auditLogService;
     private final Clock clock;
-    private final LaborRuleEngine laborRuleEngine = new LaborRuleEngine();
 
     @Value("${application.scheduling.cycle-shift-sync-enabled:true}")
     private boolean enabled = true;
@@ -83,12 +83,72 @@ public class CycleShiftPublicationService {
         return publicationPort.findCurrent(cycle);
     }
 
+    /** Calcula o que a publicacao faria, com as mesmas recusas, sem gravar. A lotacao so e conferida ao publicar. */
+    @Transactional(readOnly = true)
+    public CyclePublicationPreviewResponse preview(ScheduleCycle cycle, User requester) {
+        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(cycle.getTimezone())));
+        if (!enabled) {
+            return new CyclePublicationPreviewResponse(
+                    null, false, cycle.getBusinessVersion(), today, 0, 0, 0, 0, 0, List.of(), 0);
+        }
+        Calculation calculation = calculate(cycle, requester);
+        PublicationPlan plan = calculation.plan();
+        List<Loss> losses = losses(cycle, calculation);
+        return new CyclePublicationPreviewResponse(
+                calculation.reference(),
+                true,
+                cycle.getBusinessVersion(),
+                calculation.today(),
+                plan.shiftsToCreate().size(),
+                plan.shiftsToCancel().size(),
+                (int) losses.stream().filter(loss -> loss.type() != LossType.SWAP).count(),
+                plan.swapsToCancel().size(),
+                plan.swapsKept().size(),
+                losses.stream().limit(MAX_LISTED_LOSSES).toList(),
+                Math.max(0, losses.size() - MAX_LISTED_LOSSES));
+    }
+
+    /** @param previewReference referencia da previa confirmada; nula para publicar sem conferir mudancas */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void publishShifts(ScheduleCycle cycle, User requester) {
+    public void publishShifts(ScheduleCycle cycle, User requester, String previewReference) {
         if (!enabled) {
             return;
         }
         long startedAt = System.nanoTime();
+        Calculation calculation = calculate(cycle, requester);
+        if (previewReference != null && !previewReference.equals(calculation.reference())) {
+            throw new PublicationPreviewStaleException();
+        }
+
+        ScheduleCyclePublication publication = publicationPort.apply(
+                cycle, requester, calculation.today(), calculation.assignments(), calculation.plan());
+        requireSectorSeats(
+                cycle.getCompany().getId(), calculation.plan(), calculation.swaps(), calculation.employees());
+
+        String summary = "versao=" + publication.getBusinessVersion()
+                + "; desde=" + publication.getEffectiveFrom()
+                + "; turnos criados=" + publication.getCreatedShifts()
+                + "; turnos cancelados=" + publication.getCancelledShifts()
+                + "; trocas desfeitas=" + publication.getCancelledSwaps()
+                + "; trocas mantidas=" + publication.getKeptSwaps();
+        auditLogService.record(
+                requester.getEmail(), "SCHEDULE_CYCLE_PUBLISHED", "ScheduleCycle", cycle.getPublicId(), summary);
+        log.info("event=schedule_cycle_published cycle={} created={} cancelled={} swapsCancelled={} swapsKept={} durationMs={}",
+                cycle.getPublicId(), publication.getCreatedShifts(), publication.getCancelledShifts(),
+                publication.getCancelledSwaps(), publication.getKeptSwaps(), (System.nanoTime() - startedAt) / 1_000_000);
+    }
+
+    private record Calculation(
+            LocalDate today,
+            List<ScheduleCycleAssignment> assignments,
+            Map<UUID, Employee> employees,
+            List<CurrentSwap> swaps,
+            PublicationPlan plan,
+            String reference
+    ) {
+    }
+
+    private Calculation calculate(ScheduleCycle cycle, User requester) {
         UUID companyId = cycle.getCompany().getId();
         LocalDateTime now = LocalDateTime.now(clock.withZone(ZoneId.of(cycle.getTimezone())));
         LocalDate today = now.toLocalDate();
@@ -115,20 +175,65 @@ public class CycleShiftPublicationService {
                 employees, "Remova do ciclo as pessoas inativas");
         requireLaborRules(plan, surroundingShifts, swaps, employees);
 
-        ScheduleCyclePublication publication = publicationPort.apply(cycle, requester, today, assignments, plan);
-        requireSectorSeats(companyId, plan, swaps, employees);
+        return new Calculation(today, assignments, employees, swaps, plan,
+                reference(cycle, today, assignments, days, surroundingShifts, swaps, plan));
+    }
 
-        String summary = "versao=" + publication.getBusinessVersion()
-                + "; desde=" + publication.getEffectiveFrom()
-                + "; turnos criados=" + publication.getCreatedShifts()
-                + "; turnos cancelados=" + publication.getCancelledShifts()
-                + "; trocas desfeitas=" + publication.getCancelledSwaps()
-                + "; trocas mantidas=" + publication.getKeptSwaps();
-        auditLogService.record(
-                requester.getEmail(), "SCHEDULE_CYCLE_PUBLISHED", "ScheduleCycle", cycle.getPublicId(), summary);
-        log.info("event=schedule_cycle_published cycle={} created={} cancelled={} swapsCancelled={} swapsKept={} durationMs={}",
-                cycle.getPublicId(), publication.getCreatedShifts(), publication.getCancelledShifts(),
-                publication.getCancelledSwaps(), publication.getKeptSwaps(), (System.nanoTime() - startedAt) / 1_000_000);
+    private static String reference(
+            ScheduleCycle cycle, LocalDate today, List<ScheduleCycleAssignment> assignments, List<PlannedDay> days,
+            List<CurrentShift> shifts, List<CurrentSwap> swaps, PublicationPlan plan) {
+        List<String> cycleDays = new ArrayList<>();
+        for (int i = 0; i < days.size(); i++) {
+            cycleDays.add(assignments.get(i).getLegendCode() + "|" + days.get(i));
+        }
+        List<String> cancelled = Stream.concat(
+                        shifts.stream(), swaps.stream().map(CurrentSwap::compensation).filter(Objects::nonNull))
+                .filter(shift -> plan.shiftsToCancel().contains(shift.id()))
+                .map(shift -> shift.id() + "|" + shift.version())
+                .distinct()
+                .toList();
+        List<String> reversedSwaps = swaps.stream()
+                .filter(swap -> plan.swapsToCancel().contains(swap.id()))
+                .map(swap -> swap.id() + "|" + swap.status())
+                .toList();
+        return PublicationReference.of(
+                cycle.getBusinessVersion(), today, cycleDays, cancelled, reversedSwaps, plan);
+    }
+
+    /** Ajustes manuais e trocas que a publicacao desfaz, por data. */
+    private List<Loss> losses(ScheduleCycle cycle, Calculation calculation) {
+        PublicationPlan plan = calculation.plan();
+        Set<UUID> compensations = calculation.swaps().stream()
+                .map(CurrentSwap::compensation).filter(Objects::nonNull).map(CurrentShift::id).collect(Collectors.toSet());
+        Set<UUID> replaced = new HashSet<>(plan.shiftsToCancel());
+        replaced.removeAll(compensations);
+        List<Loss> losses = new ArrayList<>();
+        workShiftRepository.findAllById(publicationPort.editedShifts(cycle.getCompany().getId(), replaced))
+                .forEach(shift -> losses.add(loss(LossType.EDIT, shift.getEmployee(), shift.getShiftDate())));
+
+        Set<PersonDay> created = plan.shiftsToCreate().stream()
+                .map(day -> new PersonDay(day.employeeId(), day.date())).collect(Collectors.toSet());
+        publicationPort.findCurrent(cycle)
+                .map(current -> publicationPort.manuallyRemovedDays(current, calculation.today()))
+                .orElse(Set.of()).stream()
+                .filter(created::contains)
+                .filter(day -> losses.stream().noneMatch(loss -> loss.date().equals(day.date())
+                        && loss.employeeId().equals(calculation.employees().get(day.employeeId()).getPublicId())))
+                .toList()
+                .forEach(day -> losses.add(
+                        loss(LossType.REMOVAL, calculation.employees().get(day.employeeId()), day.date())));
+
+        calculation.swaps().stream()
+                .filter(swap -> plan.swapsToCancel().contains(swap.id()))
+                .map(CurrentSwap::original)
+                .forEach(shift -> losses.add(
+                        loss(LossType.SWAP, calculation.employees().get(shift.employeeId()), shift.date())));
+        losses.sort(Comparator.comparing(Loss::date).thenComparing(Loss::employeeName).thenComparing(Loss::type));
+        return losses;
+    }
+
+    private static Loss loss(LossType type, Employee employee, LocalDate date) {
+        return new Loss(type, employee.getPublicId(), employee.getFullName(), date);
     }
 
     private PlannedDay toPlannedDay(ScheduleCycle cycle, ScheduleCycleAssignment assignment) {
@@ -164,9 +269,9 @@ public class CycleShiftPublicationService {
         List<String> problems = assignments.stream()
                 .filter(assignment -> otherDays.contains(
                         new PersonDay(assignment.getEmployee().getId(), assignment.getAssignmentDate())))
-                .map(assignment -> describe(assignment.getEmployee(), assignment.getAssignmentDate()))
+                .map(assignment -> PublicationChecks.describe(assignment.getEmployee(), assignment.getAssignmentDate()))
                 .toList();
-        refuse("Pessoas ja escaladas em outro ciclo publicado no mesmo dia", problems);
+        PublicationChecks.refuse("Pessoas ja escaladas em outro ciclo publicado no mesmo dia", problems);
     }
 
     /** Meses do ciclo e dos turnos que uma troca desfeita pode devolver, com margem para os limites semanais. */
@@ -182,8 +287,8 @@ public class CycleShiftPublicationService {
         return publicationPort.activeShifts(
                 companyId,
                 employeeIds,
-                first.atDay(1).minusDays(LABOR_RULE_WINDOW_DAYS),
-                last.atEndOfMonth().plusDays(LABOR_RULE_WINDOW_DAYS));
+                first.atDay(1).minusDays(PublicationChecks.LABOR_RULE_WINDOW_DAYS),
+                last.atEndOfMonth().plusDays(PublicationChecks.LABOR_RULE_WINDOW_DAYS));
     }
 
     private static List<CurrentShift> restoredShifts(PublicationPlan plan, List<CurrentSwap> swaps) {
@@ -194,44 +299,22 @@ public class CycleShiftPublicationService {
     }
 
     private void requireNone(List<PlannedDay> days, Map<UUID, Employee> employees, String message) {
-        refuse(message, days.stream().map(day -> describe(employees.get(day.employeeId()), day.date())).toList());
+        PublicationChecks.refuse(message, days.stream().map(day -> PublicationChecks.describe(employees.get(day.employeeId()), day.date())).toList());
     }
 
     /** Valida os turnos novos e os devolvidos por trocas desfeitas contra a escala que resulta da publicacao (FR-010). */
-    private void requireLaborRules(
+    private static void requireLaborRules(
             PublicationPlan plan, List<CurrentShift> currentShifts, List<CurrentSwap> swaps, Map<UUID, Employee> employees) {
-        Map<UUID, List<JornadaPlanejada>> resulting = new HashMap<>();
-        currentShifts.stream()
+        List<JornadaPlanejada> unchanged = currentShifts.stream()
                 .filter(shift -> !plan.shiftsToCancel().contains(shift.id()))
-                .forEach(shift -> addJornada(resulting, toJornada(shift)));
+                .map(PublicationChecks::toJornada)
+                .toList();
         List<JornadaPlanejada> changed = Stream.concat(
                 plan.shiftsToCreate().stream().map(day -> new JornadaPlanejada(
                         day.employeeId(), day.date(), day.startTime(), day.endTime(), PadraoEscala.COMUM)),
-                restoredShifts(plan, swaps).stream().map(CycleShiftPublicationService::toJornada)
+                restoredShifts(plan, swaps).stream().map(PublicationChecks::toJornada)
         ).toList();
-        changed.forEach(jornada -> addJornada(resulting, jornada));
-
-        List<String> problems = new ArrayList<>();
-        for (JornadaPlanejada jornada : changed) {
-            List<JornadaPlanejada> related = resulting.get(jornada.funcionarioId()).stream()
-                    .filter(other -> other != jornada)
-                    .toList();
-            var result = laborRuleEngine.validar(jornada, related);
-            if (!result.aprovado()) {
-                problems.add(describe(employees.get(jornada.funcionarioId()), jornada.data())
-                        + ": " + String.join(", ", result.violacoes()));
-            }
-        }
-        refuse("Regra de jornada violada", problems);
-    }
-
-    private static void addJornada(Map<UUID, List<JornadaPlanejada>> resulting, JornadaPlanejada jornada) {
-        resulting.computeIfAbsent(jornada.funcionarioId(), ignored -> new ArrayList<>()).add(jornada);
-    }
-
-    private static JornadaPlanejada toJornada(CurrentShift shift) {
-        return new JornadaPlanejada(
-                shift.employeeId(), shift.date(), shift.startTime(), shift.endTime(), shift.pattern());
+        PublicationChecks.requireLaborRules(unchanged, changed, employees);
     }
 
     /** Mesma lotacao presencial da escala diaria, conferida no resultado final. */
@@ -260,21 +343,8 @@ public class CycleShiftPublicationService {
                 .countPresentialBySectorAndDate(companyId, limitedSectors.keySet(), Collections.min(dates), Collections.max(dates)).stream()
                 .filter(row -> changedDays.contains(row[0] + "|" + row[1]))
                 .filter(row -> ((Number) row[2]).longValue() > limitedSectors.get((UUID) row[0]).getMaxSeats())
-                .map(row -> limitedSectors.get((UUID) row[0]).getName() + " em " + DAY.format((LocalDate) row[1]))
+                .map(row -> limitedSectors.get((UUID) row[0]).getName() + " em " + PublicationChecks.format((LocalDate) row[1]))
                 .toList();
-        refuse("Lotacao presencial do setor excedida", problems);
-    }
-
-    private static String describe(Employee employee, LocalDate date) {
-        return employee.getFullName() + " em " + DAY.format(date);
-    }
-
-    private static void refuse(String message, List<String> problems) {
-        if (problems.isEmpty()) {
-            return;
-        }
-        String listed = problems.stream().limit(MAX_LISTED_PROBLEMS).collect(Collectors.joining("; "));
-        int remaining = problems.size() - MAX_LISTED_PROBLEMS;
-        throw new IllegalStateException(message + ": " + listed + (remaining > 0 ? "; e mais " + remaining : "") + ".");
+        PublicationChecks.refuse("Lotacao presencial do setor excedida", problems);
     }
 }

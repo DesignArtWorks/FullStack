@@ -1,5 +1,6 @@
 package com.escala.authservice.service;
 
+import com.escala.authservice.dto.scheduling.CyclePublicationPreviewResponse;
 import com.escala.authservice.dto.scheduling.CycleValidationAlertResponse;
 import com.escala.authservice.entity.ScheduleCycle;
 import com.escala.authservice.entity.ScheduleCycleStatus;
@@ -11,21 +12,27 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ScheduleCyclePublicationService {
+    private static final Set<ScheduleCycleStatus> PUBLISHABLE = EnumSet.of(
+            ScheduleCycleStatus.RASCUNHO, ScheduleCycleStatus.EM_VALIDACAO, ScheduleCycleStatus.RETIFICADO);
+
     private final ScheduleCycleService scheduleCycleService;
     private final ScheduleCycleValidationService validationService;
     private final ScheduleCycleRepository scheduleCycleRepository;
     private final CurrentUserService currentUserService;
     private final DistributedLockService distributedLockService;
     private final CycleShiftPublicationService cycleShiftPublicationService;
+    private final CyclePublicationUndoService cyclePublicationUndoService;
 
     @Transactional
-    public ScheduleCycle publish(String email, UUID cyclePublicId) {
+    public ScheduleCycle publish(String email, UUID cyclePublicId, String previewReference) {
         UUID companyId = scheduleCycleService.requireCanManage(email);
         DistributedLockService.LockHandle lockHandle = distributedLockService.acquireScheduleCycleLock(companyId, cyclePublicId);
         try {
@@ -33,16 +40,7 @@ public class ScheduleCyclePublicationService {
             if (cycle.getStatus() == ScheduleCycleStatus.PUBLICADO) {
                 return cycle;
             }
-            if (cycle.getStatus() != ScheduleCycleStatus.RASCUNHO && cycle.getStatus() != ScheduleCycleStatus.EM_VALIDACAO) {
-                throw new IllegalStateException("Somente ciclos em rascunho ou validacao podem ser publicados");
-            }
-
-            List<CycleValidationAlertResponse> alerts = validationService.validateCycle(email, cyclePublicId);
-            boolean hasUnacknowledgedCriticalAlert = alerts.stream()
-                    .anyMatch(alert -> "CRITICAL".equals(alert.severity()) && !alert.acknowledged());
-            if (hasUnacknowledgedCriticalAlert) {
-                throw new IllegalStateException("Existem alertas criticos sem ciencia antes da publicacao");
-            }
+            requirePublishable(email, cycle);
 
             User requester = currentUserService.requireCurrentUser(email);
             if (!cycleShiftPublicationService.isEnabled()) {
@@ -52,8 +50,53 @@ public class ScheduleCyclePublicationService {
             DistributedLockService.LockHandle monthLock = distributedLockService.acquireScheduleGenerationLock(
                     companyId, cycle.getYear(), cycle.getMonth());
             try {
-                cycleShiftPublicationService.publishShifts(cycle, requester);
+                cycleShiftPublicationService.publishShifts(cycle, requester, previewReference);
                 return markPublished(cycle, requester);
+            } finally {
+                distributedLockService.release(monthLock);
+            }
+        } finally {
+            distributedLockService.release(lockHandle);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public CyclePublicationPreviewResponse preview(String email, UUID cyclePublicId) {
+        scheduleCycleService.requireCanManage(email);
+        ScheduleCycle cycle = scheduleCycleService.getCycle(email, cyclePublicId);
+        requirePublishable(email, cycle);
+        return cycleShiftPublicationService.preview(cycle, currentUserService.requireCurrentUser(email));
+    }
+
+    private void requirePublishable(String email, ScheduleCycle cycle) {
+        if (!PUBLISHABLE.contains(cycle.getStatus())) {
+            throw new IllegalStateException("Somente ciclos em rascunho, validacao ou retificacao podem ser publicados");
+        }
+        List<CycleValidationAlertResponse> alerts = validationService.validateCycle(email, cycle.getPublicId());
+        boolean hasUnacknowledgedCriticalAlert = alerts.stream()
+                .anyMatch(alert -> "CRITICAL".equals(alert.severity()) && !alert.acknowledged());
+        if (hasUnacknowledgedCriticalAlert) {
+            throw new IllegalStateException("Existem alertas criticos sem ciencia antes da publicacao");
+        }
+    }
+
+    /** Desfaz a versao vigente. Funciona tambem com a gravacao desligada, que e quando a recuperacao pode ser necessaria. */
+    @Transactional
+    public CyclePublicationUndoService.Result undoPublication(String email, UUID cyclePublicId) {
+        UUID companyId = scheduleCycleService.requireCanManage(email);
+        DistributedLockService.LockHandle lockHandle = distributedLockService.acquireScheduleCycleLock(companyId, cyclePublicId);
+        try {
+            ScheduleCycle cycle = scheduleCycleService.getCycle(email, cyclePublicId);
+            if (cycle.getStatus() != ScheduleCycleStatus.PUBLICADO) {
+                throw new IllegalStateException("Somente a publicacao vigente de um ciclo publicado pode ser desfeita");
+            }
+            DistributedLockService.LockHandle monthLock = distributedLockService.acquireScheduleGenerationLock(
+                    companyId, cycle.getYear(), cycle.getMonth());
+            try {
+                CyclePublicationUndoService.Result result = cyclePublicationUndoService.undo(
+                        cycle, currentUserService.requireCurrentUser(email));
+                scheduleCycleRepository.save(cycle);
+                return result;
             } finally {
                 distributedLockService.release(monthLock);
             }

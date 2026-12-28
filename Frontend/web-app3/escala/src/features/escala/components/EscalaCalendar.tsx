@@ -20,6 +20,8 @@ import {
 import { EscalaMonthView } from './EscalaMonthView';
 import { EscalaWeekView } from './EscalaWeekView';
 import { EscalaYearView } from './EscalaYearView';
+import { ATIVIDADE_BADGE_CLASS } from './AtividadesDoDia';
+import { AtividadePublicada } from '@/core/domain/escala/escala.types';
 import { Escala } from '@/interfaces/escala/escala.interface';
 import { Holiday } from '@/interfaces/holiday.interface';
 import { getHolidays } from '@/services/holiday.service';
@@ -34,7 +36,8 @@ import {
   startOfMonth,
   endOfMonth,
   startOfWeek,
-  endOfWeek
+  endOfWeek,
+  parseISO
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -42,14 +45,17 @@ type ViewType = 'month' | 'week' | 'year';
 
 interface EscalaCalendarProps {
   escalas: Escala[];
+  atividades?: AtividadePublicada[];
+  /** Data ISO aberta ao carregar a pagina. */
+  initialDate?: string;
   isAdmin?: boolean;
   onDateChange?: (start: Date, end: Date) => void;
   onAddEvent?: () => void;
 }
 
-export function EscalaCalendar({ escalas, isAdmin, onDateChange, onAddEvent }: EscalaCalendarProps) {
+export function EscalaCalendar({ escalas, atividades = [], initialDate, isAdmin, onDateChange, onAddEvent }: EscalaCalendarProps) {
   const [view, setView] = useState<ViewType>('month');
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(() => (initialDate ? parseISO(initialDate) : new Date()));
   const [holidays, setHolidays] = useState<Holiday[]>([]);
 
   const currentYear = currentDate.getFullYear();
@@ -95,13 +101,18 @@ export function EscalaCalendar({ escalas, isAdmin, onDateChange, onAddEvent }: E
     triggerDateChange(today);
   };
 
-  const triggerDateChange = (date: Date) => {
+  const handleViewChange = (nextView: ViewType) => {
+    setView(nextView);
+    triggerDateChange(currentDate, nextView);
+  };
+
+  const triggerDateChange = (date: Date, period: ViewType = view) => {
     if (!onDateChange) return;
     let start, end;
-    if (view === 'month') {
+    if (period === 'month') {
       start = startOfMonth(date);
       end = endOfMonth(date);
-    } else if (view === 'week') {
+    } else if (period === 'week') {
       start = startOfWeek(date, { weekStartsOn: 1 });
       end = endOfWeek(date, { weekStartsOn: 1 });
     } else {
@@ -140,9 +151,9 @@ export function EscalaCalendar({ escalas, isAdmin, onDateChange, onAddEvent }: E
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setView('month')}>Mensal</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setView('week')}>Semanal</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setView('year')}>Anual</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleViewChange('month')}>Mensal</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleViewChange('week')}>Semanal</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleViewChange('year')}>Anual</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -161,11 +172,12 @@ export function EscalaCalendar({ escalas, isAdmin, onDateChange, onAddEvent }: E
         <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">Pendente</Badge>
         <Badge variant="outline" className="border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300">Conflito/feriado</Badge>
         <Badge variant="outline" className="border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300">Troca solicitada</Badge>
+        {!isAdmin && <Badge variant="outline" className={ATIVIDADE_BADGE_CLASS}>Treinamento/curso</Badge>}
       </div>
 
       <div className="flex-1 overflow-auto">
-        {view === 'month' && <EscalaMonthView currentDate={currentDate} escalas={escalas} isAdmin={isAdmin} holidays={holidays} />}
-        {view === 'week' && <EscalaWeekView currentDate={currentDate} escalas={escalas} isAdmin={isAdmin} holidays={holidays} />}
+        {view === 'month' && <EscalaMonthView currentDate={currentDate} escalas={escalas} atividades={atividades} isAdmin={isAdmin} holidays={holidays} />}
+        {view === 'week' && <EscalaWeekView currentDate={currentDate} escalas={escalas} atividades={atividades} isAdmin={isAdmin} holidays={holidays} />}
         {view === 'year' && <EscalaYearView currentDate={currentDate} escalas={escalas} isAdmin={isAdmin} holidays={holidays} />}
       </div>
     </div>

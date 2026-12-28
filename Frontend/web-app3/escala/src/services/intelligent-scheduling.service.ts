@@ -2,6 +2,8 @@ import {
   AcknowledgeValidationAlertInput,
   CreateScheduleCycleInput,
   CreateScheduleHolidayInput,
+  CyclePublicationPreview,
+  CyclePublicationUndo,
   MonthCalendar,
   ReplaceScheduleCycleAssignmentsInput,
   ScheduleCycle,
@@ -144,9 +146,35 @@ export async function acknowledgeSchedulingAlert(
   );
 }
 
-export async function publishSchedulingCycle(cycleId: string, authToken?: string): Promise<ScheduleCycle | null> {
+export async function previewSchedulingCyclePublication(
+  cycleId: string,
+  authToken?: string
+): Promise<CyclePublicationPreview | null> {
+  return httpGet<CyclePublicationPreview>(
+    `${cycleBasePath(cycleId)}/publication-preview`,
+    undefined,
+    authToken ? { authToken, throwOnError: true } : { throwOnError: true }
+  );
+}
+
+export async function publishSchedulingCycle(
+  cycleId: string,
+  previewReference: string | null,
+  authToken?: string
+): Promise<ScheduleCycle | null> {
   return httpPost<ScheduleCycle>(
     `${cycleBasePath(cycleId)}/publish`,
+    previewReference ? { previewReference } : {},
+    authToken ? { authToken, throwOnError: true } : { throwOnError: true }
+  );
+}
+
+export async function undoSchedulingCyclePublication(
+  cycleId: string,
+  authToken?: string
+): Promise<CyclePublicationUndo | null> {
+  return httpPost<CyclePublicationUndo>(
+    `${cycleBasePath(cycleId)}/undo-publication`,
     {},
     authToken ? { authToken, throwOnError: true } : { throwOnError: true }
   );

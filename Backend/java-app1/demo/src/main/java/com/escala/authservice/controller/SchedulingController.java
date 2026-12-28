@@ -4,13 +4,16 @@ import com.escala.authservice.dto.scheduling.AcknowledgeValidationAlertRequest;
 import com.escala.authservice.dto.scheduling.CycleAssignmentResponse;
 import com.escala.authservice.dto.scheduling.CycleAssignmentsRequest;
 import com.escala.authservice.dto.scheduling.CycleCounterResponse;
+import com.escala.authservice.dto.scheduling.CyclePublicationPreviewResponse;
 import com.escala.authservice.dto.scheduling.CyclePublicationResponse;
+import com.escala.authservice.dto.scheduling.CyclePublicationUndoResponse;
 import com.escala.authservice.dto.scheduling.CycleValidationAlertResponse;
 import com.escala.authservice.dto.scheduling.HolidayRequest;
 import com.escala.authservice.dto.scheduling.HolidayResponse;
 import com.escala.authservice.dto.scheduling.MonthCalendarDayResponse;
 import com.escala.authservice.dto.scheduling.MonthCalendarResponse;
 import com.escala.authservice.dto.scheduling.LegendResponse;
+import com.escala.authservice.dto.scheduling.PublishCycleRequest;
 import com.escala.authservice.dto.scheduling.ScheduleCycleRequest;
 import com.escala.authservice.dto.scheduling.ScheduleCycleResponse;
 import com.escala.authservice.dto.scheduling.ValidationAcknowledgementResponse;
@@ -18,6 +21,7 @@ import com.escala.authservice.entity.ScheduleCycle;
 import com.escala.authservice.entity.ScheduleCycleAssignment;
 import com.escala.authservice.entity.ScheduleHoliday;
 import com.escala.authservice.entity.ScheduleValidationAcknowledgement;
+import com.escala.authservice.service.CyclePublicationUndoService;
 import com.escala.authservice.service.CycleShiftPublicationService;
 import com.escala.authservice.service.ScheduleCycleAssignmentService;
 import com.escala.authservice.service.ScheduleCyclePublicationService;
@@ -31,6 +35,7 @@ import com.escala.authservice.scheduling.domain.monthly.Holiday;
 import com.escala.authservice.scheduling.domain.monthly.MonthlyCalendar;
 import com.escala.authservice.scheduling.domain.monthly.MonthlyCalendarDay;
 import com.escala.authservice.scheduling.domain.monthly.MonthlyCalendarService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -195,15 +200,42 @@ public class SchedulingController {
         ));
     }
 
-    @PostMapping("/cycles/{id}/publish")
-    public ScheduleCycleResponse publishCycle(
+    @GetMapping("/cycles/{id}/publication-preview")
+    public CyclePublicationPreviewResponse previewPublication(
             @PathVariable UUID id,
             Authentication authentication
     ) {
-        ScheduleCycle cycle = scheduleCyclePublicationService.publish(authentication.getName(), id);
+        return scheduleCyclePublicationService.preview(authentication.getName(), id);
+    }
+
+    @PostMapping("/cycles/{id}/publish")
+    public ScheduleCycleResponse publishCycle(
+            @PathVariable UUID id,
+            @Valid @RequestBody(required = false) PublishCycleRequest request,
+            Authentication authentication
+    ) {
+        ScheduleCycle cycle = scheduleCyclePublicationService.publish(
+                authentication.getName(), id, request == null ? null : request.previewReference());
         return toResponse(cycle, cycleShiftPublicationService.findCurrent(cycle)
                 .map(CyclePublicationResponse::from)
                 .orElse(null));
+    }
+
+    @PostMapping("/cycles/{id}/undo-publication")
+    public CyclePublicationUndoResponse undoPublication(
+            @PathVariable UUID id,
+            Authentication authentication
+    ) {
+        CyclePublicationUndoService.Result result =
+                scheduleCyclePublicationService.undoPublication(authentication.getName(), id);
+        return new CyclePublicationUndoResponse(
+                toResponse(result.cycle()),
+                result.undoneVersion(),
+                result.cancelledShifts(),
+                result.restoredShifts(),
+                result.restoredSwaps(),
+                result.unchangedDays(),
+                result.unlistedUnchangedDays());
     }
 
     @PostMapping("/cycles/{id}/rectify")

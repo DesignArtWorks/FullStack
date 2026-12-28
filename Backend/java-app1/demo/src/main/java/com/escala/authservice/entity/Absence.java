@@ -5,9 +5,11 @@ import org.hibernate.annotations.UuidGenerator;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
@@ -29,4 +31,9 @@ public class Absence {
     private LocalDate absenceDate;
 
     private String reason;
+
+    /** Ultima alteracao, gravada pelo banco (gatilho tg_set_changed_at). */
+    @EqualsAndHashCode.Exclude
+    @Column(insertable = false, updatable = false)
+    private OffsetDateTime changedAt;
 }

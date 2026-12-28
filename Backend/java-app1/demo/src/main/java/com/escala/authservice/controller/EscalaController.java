@@ -1,8 +1,10 @@
 package com.escala.authservice.controller;
 
+import com.escala.authservice.dto.escala.AtividadePublicadaResponse;
 import com.escala.authservice.dto.escala.EscalaRequest;
 import com.escala.authservice.dto.escala.EscalaResponse;
 import com.escala.authservice.dto.escala.UsuarioEscalaResponse;
+import com.escala.authservice.service.PublishedActivityService;
 import com.escala.authservice.service.ScheduleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -20,6 +22,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class EscalaController {
     private final ScheduleService scheduleService;
+    private final PublishedActivityService publishedActivityService;
 
     @GetMapping("/me")
     public List<EscalaResponse> minhasEscalas(
@@ -28,6 +31,17 @@ public class EscalaController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim
     ) {
         return scheduleService.listEscalasDoUsuario(authentication.getName(), inicio, fim);
+    }
+
+    @GetMapping("/me/atividades")
+    public List<AtividadePublicadaResponse> minhasAtividades(
+            Authentication authentication,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim
+    ) {
+        return publishedActivityService.listOwn(authentication.getName(), inicio, fim).stream()
+                .map(AtividadePublicadaResponse::from)
+                .toList();
     }
 
     @GetMapping

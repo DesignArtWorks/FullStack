@@ -5,6 +5,8 @@ import com.escala.authservice.core.contact.port.ContactOutputPort;
 import com.escala.authservice.core.contact.usecase.SubmitContactUseCase;
 import com.escala.authservice.core.scheduling.application.GenerateScheduleService;
 import com.escala.authservice.core.scheduling.domain.publication.CyclePublicationPlanner;
+import com.escala.authservice.core.scheduling.domain.publication.CyclePublicationUndoPlanner;
+import com.escala.authservice.core.scheduling.domain.publication.PublishedActivityResolver;
 import com.escala.authservice.core.scheduling.port.out.WorkShiftOutputPort;
 import com.escala.authservice.core.learning.application.LearningProgressService;
 import com.escala.authservice.core.learning.port.out.LearningProgressOutputPort;
@@ -57,6 +59,16 @@ public class HexagonalConfig {
     @Bean
     public CyclePublicationPlanner cyclePublicationPlanner() {
         return new CyclePublicationPlanner();
+    }
+
+    @Bean
+    public CyclePublicationUndoPlanner cyclePublicationUndoPlanner() {
+        return new CyclePublicationUndoPlanner();
+    }
+
+    @Bean
+    public PublishedActivityResolver publishedActivityResolver() {
+        return new PublishedActivityResolver();
     }
 
     @Bean

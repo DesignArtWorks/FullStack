@@ -70,4 +70,9 @@ public class ShiftSwapRequest {
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
     private OffsetDateTime decidedAt;
+
+    /** Ultima alteracao, gravada pelo banco (gatilho tg_set_changed_at). */
+    @EqualsAndHashCode.Exclude
+    @Column(insertable = false, updatable = false)
+    private OffsetDateTime changedAt;
 }

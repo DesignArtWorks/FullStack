@@ -1,6 +1,6 @@
 # Especificação — ciclo mensal e escala diária
 
-Spec: `184-ciclo-escala-diaria` | Issue: #184 (filha da #37) | Data: 2026-12-28 | Estado: H1 aprovado, MVP em revisão no H2
+Spec: `184-ciclo-escala-diaria` | Issue: #184 (filha da #37) | Data: 2026-12-28 | Estado: H1 e H2 aprovados, fases 3 e 4 em revisão no PR
 
 Dossiê: [interview.md](interview.md), confirmado no H1.
 

@@ -14,19 +14,22 @@ import {
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { AtividadePublicada } from '@/core/domain/escala/escala.types';
 import { Escala } from '@/interfaces/escala/escala.interface';
 import { Holiday } from '@/interfaces/holiday.interface';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { AtividadesDoDia } from './AtividadesDoDia';
 
 interface EscalaWeekViewProps {
   currentDate: Date;
   escalas: Escala[];
+  atividades?: AtividadePublicada[];
   isAdmin?: boolean;
   holidays?: Holiday[];
 }
 
-export function EscalaWeekView({ currentDate, escalas, isAdmin, holidays = [] }: EscalaWeekViewProps) {
+export function EscalaWeekView({ currentDate, escalas, atividades = [], isAdmin, holidays = [] }: EscalaWeekViewProps) {
   const days = useMemo(() => {
     const start = startOfWeek(currentDate, { weekStartsOn: 1 });
     const end = endOfWeek(currentDate, { weekStartsOn: 1 });
@@ -96,6 +99,9 @@ export function EscalaWeekView({ currentDate, escalas, isAdmin, holidays = [] }:
               )}>
                 {format(day, 'd')}
               </p>
+              <div className="space-y-1 px-1">
+                <AtividadesDoDia atividades={atividades.filter((atividade) => atividade.data === format(day, 'yyyy-MM-dd'))} />
+              </div>
             </div>
           );
         })}

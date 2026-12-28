@@ -2,7 +2,7 @@
 
 import { addMonths, format, parseISO, subMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { AlertTriangle, Archive, CalendarDays, Copy, CheckCheck, ChevronLeft, ChevronRight, Eraser, Loader2, Plus, RefreshCcw, Save, Search, ShieldAlert, Upload, Wand2 } from 'lucide-react';
+import { AlertTriangle, Archive, CalendarDays, Copy, CheckCheck, ChevronLeft, ChevronRight, Eraser, Loader2, Plus, RefreshCcw, Save, Search, ShieldAlert, Undo2, Upload, Wand2 } from 'lucide-react';
 import { ScheduleHolidayType } from '@/core/domain/models/schedule.model';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,8 @@ import {
   getAlertTone,
   assignmentKey,
 } from './workspace.helpers';
+import { PublicationPreviewDialog } from './PublicationPreviewDialog';
+import { UndoPublicationDialogs } from './UndoPublicationDialogs';
 import type { WorkspaceProps } from './workspace.helpers';
 import { useIntelligentScheduleWorkspace } from './useIntelligentScheduleWorkspace';
 
@@ -53,8 +55,13 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
     setDefaultStartTime,
     defaultEndTime,
     setDefaultEndTime,
-    confirmPublishOpen,
-    setConfirmPublishOpen,
+    publicationPreview,
+    setPublicationPreview,
+    previewOutdated,
+    confirmUndoOpen,
+    setConfirmUndoOpen,
+    undoResult,
+    setUndoResult,
     assignmentDrafts,
     copyFromEmployeeId,
     setCopyFromEmployeeId,
@@ -86,12 +93,15 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
     handleSaveAssignments,
     handleCreateCycle,
     handleValidateCycle,
+    handlePreviewPublication,
     handlePublishCycle,
+    handleUndoPublication,
     handleRectifyCycle,
     handleArchiveCycle,
     handleAcknowledgeAlert,
     handleCreateHoliday,
   } = useIntelligentScheduleWorkspace(props);
+  const isPublishing = runningAction === 'preview-publication' || runningAction === 'publish-cycle';
 
   return (
     <section className="mx-auto max-w-7xl space-y-6">
@@ -288,11 +298,11 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setConfirmPublishOpen(true)}
-                  disabled={!cycleId || runningAction === 'publish-cycle' || pendingCriticalAlertCount > 0 || hasPendingAssignmentChanges}
+                  onClick={handlePreviewPublication}
+                  disabled={!canEditAssignments || isPublishing || pendingCriticalAlertCount > 0 || hasPendingAssignmentChanges}
                 >
-                  {runningAction === 'publish-cycle' ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-                  Publicar ciclo
+                  {isPublishing ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+                  {cycle?.status === 'RETIFICADO' ? 'Republicar ciclo' : 'Publicar ciclo'}
                 </Button>
                 {pendingCriticalAlertCount > 0 && (
                   <p className="px-1 text-xs text-muted-foreground">
@@ -306,6 +316,17 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
                   {runningAction === 'rectify-cycle' ? <Loader2 className="size-4 animate-spin" /> : <RefreshCcw className="size-4" />}
                   Abrir retificacao
                 </Button>
+                {cycle?.status === 'PUBLICADO' && (
+                  <Button type="button" variant="outline" onClick={() => setConfirmUndoOpen(true)} disabled={runningAction === 'undo-publication'}>
+                    {runningAction === 'undo-publication' ? <Loader2 className="size-4 animate-spin" /> : <Undo2 className="size-4" />}
+                    Desfazer publicacao
+                  </Button>
+                )}
+                {cycle?.status === 'RETIFICADO' && (
+                  <p className="px-1 text-xs text-muted-foreground">
+                    A equipe continua vendo a ultima versao publicada ate voce republicar.
+                  </p>
+                )}
                 <Button type="button" variant="outline" onClick={handleArchiveCycle} disabled={!cycleId || runningAction === 'archive-cycle'}>
                   {runningAction === 'archive-cycle' ? <Loader2 className="size-4 animate-spin" /> : <Archive className="size-4" />}
                   Arquivar ciclo
@@ -865,26 +886,20 @@ export function IntelligentScheduleWorkspace(props: WorkspaceProps) {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={confirmPublishOpen} onOpenChange={setConfirmPublishOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Publicar o ciclo?</DialogTitle>
-            <DialogDescription>
-              A escala diaria das pessoas deste ciclo sera substituida de hoje ate o fim do mes. Edicoes manuais serao
-              perdidas e trocas ainda nao cumpridas serao desfeitas. Dias passados e turnos ja iniciados nao mudam.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setConfirmPublishOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={handlePublishCycle}>
-              <Upload className="size-4" />
-              Publicar e substituir
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PublicationPreviewDialog
+        preview={publicationPreview}
+        outdated={previewOutdated}
+        publishing={runningAction === 'publish-cycle'}
+        onCancel={() => setPublicationPreview(null)}
+        onConfirm={handlePublishCycle}
+      />
+      <UndoPublicationDialogs
+        confirmOpen={confirmUndoOpen}
+        onConfirmOpenChange={setConfirmUndoOpen}
+        onConfirm={handleUndoPublication}
+        result={undoResult}
+        onCloseResult={() => setUndoResult(null)}
+      />
     </section>
   );
 }

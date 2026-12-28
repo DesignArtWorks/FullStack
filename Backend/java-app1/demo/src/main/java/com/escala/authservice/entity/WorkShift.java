@@ -13,6 +13,7 @@ import lombok.ToString;
 import java.time.LocalDate;
 import java.util.UUID;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 
 @Entity
 @Table(
@@ -80,4 +81,9 @@ public class WorkShift {
 
     @Version
     private Long version;
+
+    /** Ultima alteracao, gravada pelo banco (gatilho tg_set_changed_at). */
+    @EqualsAndHashCode.Exclude
+    @Column(insertable = false, updatable = false)
+    private OffsetDateTime changedAt;
 }

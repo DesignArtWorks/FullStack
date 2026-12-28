@@ -1,14 +1,23 @@
 import Link from 'next/link';
 import { Building2, CalendarDays, Users, Wifi } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Escala, SessionLikeUser, UsuarioEscala } from '@/core/domain/escala/escala.types';
+import { AtividadePublicada, Escala, SessionLikeUser, UsuarioEscala } from '@/core/domain/escala/escala.types';
 import { Escala as LegacyEscala } from '@/interfaces/escala/escala.interface';
 import { canManageEscala, canViewAllEscalas } from '@/core/domain/escala/escala.permissions';
 import { EscalaPageClient } from '../components/EscalaPageClient';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
 
-export function EscalaPage({ user, escalas, usuarios }: { user: SessionLikeUser; escalas: Escala[]; usuarios?: UsuarioEscala[] }) {
+type EscalaPageProps = {
+  user: SessionLikeUser;
+  escalas: Escala[];
+  usuarios?: UsuarioEscala[];
+  /** Treinamentos e cursos do proprio colaborador. */
+  atividades?: AtividadePublicada[];
+  dataInicial?: string;
+};
+
+export function EscalaPage({ user, escalas, usuarios, atividades, dataInicial }: EscalaPageProps) {
   const canViewAll = canViewAllEscalas(user);
   const canManage = canManageEscala(user);
   const calendarEscalas = escalas.map(mapToCalendarEscala);
@@ -77,7 +86,13 @@ export function EscalaPage({ user, escalas, usuarios }: { user: SessionLikeUser;
       </div>
 
       <div className="rounded-[32px] border bg-card p-3 shadow-sm md:p-5">
-        <EscalaPageClient escalas={calendarEscalas} usuarios={usuarios} canViewAllEscalas={canViewAll} />
+        <EscalaPageClient
+          escalas={calendarEscalas}
+          usuarios={usuarios}
+          atividades={atividades}
+          dataInicial={dataInicial}
+          canViewAllEscalas={canViewAll}
+        />
       </div>
     </section>
   );

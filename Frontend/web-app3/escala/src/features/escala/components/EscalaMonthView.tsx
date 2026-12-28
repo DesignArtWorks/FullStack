@@ -12,21 +12,24 @@ import {
   parseISO
 } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { AtividadePublicada } from '@/core/domain/escala/escala.types';
 import { Escala } from '@/interfaces/escala/escala.interface';
 import { Holiday } from '@/interfaces/holiday.interface';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { AtividadesDoDia } from './AtividadesDoDia';
 import { EscalaDayDetails } from './EscalaDayDetails';
 
 interface EscalaMonthViewProps {
   currentDate: Date;
   escalas: Escala[];
+  atividades?: AtividadePublicada[];
   isAdmin?: boolean;
   holidays?: Holiday[];
 }
 
-export function EscalaMonthView({ currentDate, escalas, isAdmin, holidays = [] }: EscalaMonthViewProps) {
+export function EscalaMonthView({ currentDate, escalas, atividades = [], isAdmin, holidays = [] }: EscalaMonthViewProps) {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
@@ -54,6 +57,11 @@ export function EscalaMonthView({ currentDate, escalas, isAdmin, holidays = [] }
   const getEscalasForDay = (day: Date) => {
     const dateKey = format(day, 'yyyy-MM-dd');
     return escalasByDate.get(dateKey) || [];
+  };
+
+  const getAtividadesForDay = (day: Date) => {
+    const dateKey = format(day, 'yyyy-MM-dd');
+    return atividades.filter((atividade) => atividade.data === dateKey);
   };
 
   const getHolidayForDay = (day: Date) => {
@@ -154,6 +162,7 @@ export function EscalaMonthView({ currentDate, escalas, isAdmin, holidays = [] }
               </div>
 
               <div className="mt-2 space-y-1">
+                <AtividadesDoDia atividades={getAtividadesForDay(day)} />
                 {dayEscalas.slice(0, 3).map(escala => (
                   <TooltipProvider key={escala.id}>
                     <Tooltip>
@@ -213,6 +222,7 @@ export function EscalaMonthView({ currentDate, escalas, isAdmin, holidays = [] }
       <EscalaDayDetails 
         date={selectedDate}
         escalas={selectedDate ? getEscalasForDay(selectedDate) : []}
+        atividades={selectedDate ? getAtividadesForDay(selectedDate) : []}
         isOpen={isDetailsOpen}
         onClose={() => setIsDetailsOpen(false)}
         isAdmin={isAdmin}
