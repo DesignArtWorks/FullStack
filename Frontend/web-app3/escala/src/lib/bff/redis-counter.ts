@@ -1,6 +1,7 @@
-import { Socket } from 'node:net';
+import { Socket, isIP } from 'node:net';
+import { connect } from 'node:tls';
 
-type RedisConfig = { host: string; port: number; password?: string };
+type RedisConfig = { host: string; port: number; tls: boolean; username?: string; password?: string };
 
 export function allowMemoryFallback() {
   const mode = process.env.NODE_ENV;
@@ -25,32 +26,27 @@ export async function incrementRedisBucket(key: string, windowMs: number) {
 }
 
 function resolveRedisConfig(): RedisConfig | null {
-  const redisUrl = process.env.REDIS_URL;
-  if (redisUrl) {
-    const parsed = new URL(redisUrl);
-    // TLS and named ACL users require a compatible client. Never silently downgrade.
-    if (parsed.protocol !== 'redis:' || parsed.username || !parsed.hostname) return null;
-    return {
-      host: parsed.hostname,
-      port: parsed.port ? Number(parsed.port) : 6379,
-      password: decodeURIComponent(parsed.password) || undefined,
-    };
+  const { REDIS_URL, REDIS_HOST, REDIS_PORT, REDIS_USERNAME, REDIS_PASSWORD, REDIS_TLS } = process.env;
+  const url = REDIS_URL ? new URL(REDIS_URL) : undefined;
+  if (url && (!['redis:', 'rediss:'].includes(url.protocol) || url.search || url.hash
+    || (url.pathname && url.pathname !== '/'))) return null;
+  if (REDIS_TLS !== undefined && !['true', 'false'].includes(REDIS_TLS)) return null;
+  const tls = url ? url.protocol === 'rediss:' : REDIS_TLS === 'true';
+  if (url && REDIS_TLS !== undefined && tls !== (REDIS_TLS === 'true')) return null;
+
+  const host = url ? url.hostname : REDIS_HOST;
+  const port = Number((url ? url.port : REDIS_PORT) || 6379);
+  const username = url ? decodeURIComponent(url.username) : REDIS_USERNAME;
+  const password = url ? decodeURIComponent(url.password) : REDIS_PASSWORD;
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+  if (tls) {
+    if (!username?.trim() || username === 'default' || !password?.trim()) return null;
+  } else {
+    const mode = process.env.NODE_ENV;
+    if (username || REDIS_USERNAME || (mode !== 'development' && mode !== 'test')
+      || (process.env.APP_ENV !== undefined && process.env.APP_ENV !== mode)) return null;
   }
-
-  if (!process.env.REDIS_HOST) {
-    return null;
-  }
-
-  return {
-    host: process.env.REDIS_HOST,
-    port: process.env.REDIS_PORT ? Number(process.env.REDIS_PORT) : 6379,
-    password: process.env.REDIS_PASSWORD || undefined,
-  };
-}
-
-function buildRedisPayload(password: string | undefined, commands: string[][]) {
-  const allCommands = password ? [['AUTH', password], ...commands] : commands;
-  return allCommands.map(encodeRedisCommand).join('');
+  return { host, port, tls, username, password };
 }
 
 function encodeRedisCommand(parts: string[]) {
@@ -63,7 +59,12 @@ function encodeRedisCommand(parts: string[]) {
 // This pipeline accepts only the AUTH acknowledgement and two integer replies.
 function sendRedisCommands(config: RedisConfig, commands: string[][]): Promise<number[]> {
   return new Promise((resolve, reject) => {
-    const socket = new Socket();
+    const { host, port, tls, username, password } = config;
+    const socket = tls
+      ? connect({ host, port, servername: isIP(host) ? undefined : host,
+          minVersion: 'TLSv1.2', rejectUnauthorized: true })
+      : new Socket();
+    const sendCommands = () => socket.write(commands.map(encodeRedisCommand).join(''));
     const replies: number[] = [];
     let awaitingAuth = Boolean(config.password);
     let buffer = '';
@@ -85,8 +86,9 @@ function sendRedisCommands(config: RedisConfig, commands: string[][]): Promise<n
         const line = buffer.slice(0, end);
         buffer = buffer.slice(end + 2);
         if (awaitingAuth) {
-          if (line !== '+OK') return fail();
+          if (line !== '+OK' || buffer.length !== 0) return fail();
           awaitingAuth = false;
+          sendCommands();
           continue;
         }
         if (!/^:[0-9]+$/.test(line)) return fail();
@@ -98,8 +100,11 @@ function sendRedisCommands(config: RedisConfig, commands: string[][]): Promise<n
         }
       }
     });
-    socket.connect(config.port, config.host, () => {
-      socket.write(buildRedisPayload(config.password, commands));
-    });
+    const ready = () => {
+      if (!password) return sendCommands();
+      socket.write(encodeRedisCommand(username ? ['AUTH', username, password] : ['AUTH', password]));
+    };
+    if (tls) socket.once('secureConnect', ready);
+    else socket.connect(port, host, ready);
   });
 }

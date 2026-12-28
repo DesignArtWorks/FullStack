@@ -20,12 +20,23 @@ test('memory fallback requires opt-in and an unambiguous local mode', () => {
 });
 
 test('counter refuses failed AUTH, timeout, truncated replies and missing expiry, then recovers', async () => {
-  const original = process.env.REDIS_URL;
+  const original = process.env;
+  process.env = { ...original, NODE_ENV: 'test', APP_ENV: 'test' };
   let reply: string | undefined;
+  let writes = 0;
+  let connections = 0;
   const server = createServer(socket => {
     socket.on('error', () => socket.destroy());
+    connections++;
     socket.once('data', () => {
-      if (reply !== undefined) socket.end(reply);
+      if (reply === undefined) return;
+      if (!reply.startsWith('+OK')) return socket.end(reply);
+      const response = reply.slice(5);
+      socket.write('+OK\r\n');
+      socket.once('data', () => {
+        writes++;
+        socket.end(response);
+      });
     });
   });
   server.listen(0, '127.0.0.1');
@@ -39,11 +50,38 @@ test('counter refuses failed AUTH, timeout, truncated replies and missing expiry
     for (reply of ['-WRONGPASS synthetic\r\n', '+OK\r\n:1\r\n:0\r\n', '+OK\r\n', undefined]) {
       expect(await incrementRedisBucket('test', 1000)).toBeNull();
     }
+    expect(writes).toBe(2);
+    expect(connections).toBe(4);
     reply = '+OK\r\n:2\r\n:1\r\n';
     expect(await incrementRedisBucket('test', 1000)).toBe(2);
   } finally {
-    if (original === undefined) delete process.env.REDIS_URL;
-    else process.env.REDIS_URL = original;
+    process.env = original;
+    server.close();
+  }
+});
+
+test('managed Redis never sends credentials or writes over plaintext', async () => {
+  const original = process.env;
+  let connections = 0;
+  const server = createServer(socket => {
+    connections++;
+    socket.destroy();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Expected loopback');
+    for (const mode of ['homolog', 'production', 'unknown']) {
+      process.env = { ...original, APP_ENV: mode, REDIS_HOST: '127.0.0.1',
+        REDIS_PORT: String(address.port), REDIS_TLS: 'false', REDIS_URL: '' };
+      expect(await incrementRedisBucket('test', 1000)).toBeNull();
+      process.env.REDIS_URL = `redis://:synthetic@127.0.0.1:${address.port}`;
+      expect(await incrementRedisBucket('test', 1000)).toBeNull();
+    }
+    expect(connections).toBe(0);
+  } finally {
+    process.env = original;
     server.close();
   }
 });
