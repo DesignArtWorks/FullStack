@@ -18,6 +18,8 @@ public class AuthServiceApplication {
 
 	static void loadEnv(File envFile, Map<String, String> environment, Properties properties) {
 		if (envFile.exists()) {
+			// Only JVM settings present before parsing take priority over file entries.
+			var explicitProperties = properties.stringPropertyNames();
 			try (BufferedReader reader = new BufferedReader(new FileReader(envFile))) {
 				String line;
 				while ((line = reader.readLine()) != null) {
@@ -28,7 +30,7 @@ public class AuthServiceApplication {
 					int eqIndex = line.indexOf('=');
 					if (eqIndex > 0) {
 						String key = line.substring(0, eqIndex).trim();
-						if (environment.containsKey(key) || properties.containsKey(key)) {
+						if (environment.containsKey(key) || explicitProperties.contains(key)) {
 							continue;
 						}
 						String value = line.substring(eqIndex + 1).trim();

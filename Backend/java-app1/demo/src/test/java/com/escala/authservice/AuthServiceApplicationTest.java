@@ -20,6 +20,7 @@ class AuthServiceApplicationTest {
                 REDIS_PORT=6379
                 REDIS_PASSWORD=
                 OPTIONAL=obsolete
+                FALLBACK=old
                 FALLBACK='a=b'
                 """);
         var properties = new Properties();
