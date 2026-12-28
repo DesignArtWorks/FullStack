@@ -1,0 +1,2 @@
+# Retomada da #143
+Fonte humana, conversa com Wemerson nesta etapa. H1 aprovado para autenticação Redis em branch de develop, estado CONFIGURED e ensaio descartável. A primeira configuração distingue-se da troca de uma senha anterior. Evidência solicitada anteriormente pelo responsável inclui uso real pelos dois clientes diante do fallback em memória. Preservar #136, dados e serviços locais. Sem promoção. A execução real fica fora desta autorização.

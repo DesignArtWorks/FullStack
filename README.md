@@ -24,6 +24,8 @@ cp .env.compose.example .env
 
 Substitua todos os placeholders `change-me`/`replace-with` do `.env` por valores locais fortes. O arquivo `.env` e ignorado pelo Git.
 
+No Compose de desenvolvimento, defina `REDIS_PASSWORD` no arquivo privado com 32 bytes aleatórios em 64 caracteres hexadecimais. Para Spring e Next fora do Docker, sincronize a mesma senha nos ambientes privados dos dois clientes com `REDIS_HOST=127.0.0.1` e `REDIS_PORT` igual à porta publicada. Remova qualquer `REDIS_URL` anterior do ambiente do Next, pois ela tem precedência. Veja o [ensaio e recuperação](specs/143-redis-auth/tasks.md).
+
 ```bash
 docker compose config --quiet
 docker compose up -d --build
