@@ -20,7 +20,7 @@ Antes da primeira subida, copie `.env.compose.example` para `.env` na raiz e sub
 
 - `frontend` consome o backend por `http://backend:8080`
 - `frontend` consome o Strapi internamente por `http://strapi:1337`
-- `frontend` consome Redis internamente por `redis://redis:6379` para rate limit e estado efemero de borda
+- `frontend` consome Redis autenticado internamente no host `redis`, porta `6379` para rate limit e estado efemero de borda
 - `backend` consome Redis por `REDIS_HOST`/`REDIS_PORT` para locks curtos e expansao de cache
 - `strapi` e `backend` compartilham o `postgres`, mas com bancos/usuarios separados
 - Todos os servicos usam a rede `escala-network`
@@ -33,7 +33,7 @@ O compose atual usa `healthcheck` e `depends_on.condition: service_healthy` para
 - `backend`: `GET /actuator/health`
 - `strapi`: `GET /admin`
 - `frontend`: `GET /api/auth/session`
-- `redis`: `redis-cli ping`
+- `redis` deve responder PONG ao healthcheck autenticado do Compose e recusar PING anônimo.
 
 Isso foi introduzido porque o frontend estava tentando chamar o backend e o Strapi antes de ambos ficarem prontos, gerando `ECONNREFUSED` e erros falsos em SSR/BFF.
 
@@ -61,7 +61,7 @@ Isso foi introduzido porque o frontend estava tentando chamar o backend e o Stra
 
 - `REDIS_HOST=redis`
 - `REDIS_PORT=6379`
-- opcionalmente `REDIS_PASSWORD`
+- `REDIS_PASSWORD` obrigatório no Compose de desenvolvimento (#143)
 - uso atual:
   - lock distribuido para geracao/publicacao de escala
   - rate limit no BFF do frontend
@@ -98,7 +98,7 @@ Diretrizes minimas:
 - TLS fim a fim
 - segredos em secret manager
 - frontend, backend e Strapi em rede privada quando possivel
-- Redis privado, sem exposicao publica e com auth/TLS quando o provedor suportar
+- Redis privado com TLS e autenticação obrigatórios. Ver o contrato da #173 abaixo.
 - Em producao, portas expostas pelo Compose local nao sao permitidas: a matriz de rotas publicas, servicos internos e administracao esta na [ADR-007](adr-007-exposicao-servicos-producao.md).
 - O contrato de autenticacao entre browser, NextAuth/BFF e Spring (cookies, Bearer, CORS, CSRF, logout e ausencia atual de refresh) esta na [ADR-008](adr-008-autenticacao-bff-nextauth-spring.md).
 - A revalidacao de usuario, roles e tenant para cada access token esta definida na [ADR-009](adr-009-revalidacao-jwt-estado-autoritativo.md).
@@ -106,6 +106,19 @@ Diretrizes minimas:
 - headers de seguranca no frontend
 - observabilidade de aplicacao e infraestrutura
 - Secrets Manager e o mecanismo padrao para chaves e credenciais; SSM Parameter Store `SecureString` + KMS fica restrito a configuracoes sensiveis estaveis justificadas. Consulte [ADR-005](adr-005-secrets-producao-aws.md).
+
+### Redis gerenciado da #173 em homologação e produção
+
+O Compose de produção requer um primário externo sem sharding. Não inicia Redis nem publica 6379. Usar DNS privado do primário em `REDIS_HOST`, sem esquema ou caminho. O padrão de `REDIS_PORT` é 6379. Confirmar em homologação que somente os grupos de segurança do Spring e BFF alcançam o endpoint e que o certificado cobre o hostname.
+
+| Cliente | Usuário ACL | Entrada no Compose | Chaves |
+|---|---|---|---|
+| Spring | spring | `REDIS_SPRING_PASSWORD` | escala:public:*, escala:schedule-cycle:*, escala:schedule-generate:* |
+| Next BFF | bff | `REDIS_BFF_PASSWORD` | escala:bff:* |
+
+Injetar valores distintos do cofre do ambiente. Cada processo recebe somente sua senha em `REDIS_PASSWORD`. O manifesto fixa TLS e desabilita fallback em memória. O BFF usa variáveis separadas com `REDIS_URL` vazia. Não imprimir a saída de configuração com segredos reais. Validar com `python3 -B scripts/security/check_compose_exposure.py docker-compose.prod.yml` usando o renderizador sintético da CI.
+
+A antiga senha única não configura este manifesto. Antes da transição, drenar escritores, aguardar expiração de locks e janelas de limite, validar contadores e prontidão e só então liberar tráfego. Não misturar réplicas que usam primários diferentes. Preservar eventuais volumes antigos até revisão. Consultar [recuperação da #173](../specs/173-redis-elasticache/plan.md).
 
 ## Subdominios esperados para producao
 

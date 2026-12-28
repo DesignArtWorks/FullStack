@@ -25,8 +25,8 @@ public class ScheduleCyclePublicationService {
 
     @Transactional
     public ScheduleCycle publish(String email, UUID cyclePublicId) {
-        scheduleCycleService.requireCanManage(email);
-        DistributedLockService.LockHandle lockHandle = distributedLockService.acquireScheduleCycleLock(cyclePublicId, "publish");
+        UUID companyId = scheduleCycleService.requireCanManage(email);
+        DistributedLockService.LockHandle lockHandle = distributedLockService.acquireScheduleCycleLock(companyId, cyclePublicId);
         try {
             ScheduleCycle cycle = scheduleCycleService.getCycle(email, cyclePublicId);
             if (cycle.getStatus() == ScheduleCycleStatus.PUBLICADO) {
@@ -55,8 +55,8 @@ public class ScheduleCyclePublicationService {
 
     @Transactional
     public ScheduleCycle rectify(String email, UUID cyclePublicId) {
-        scheduleCycleService.requireCanManage(email);
-        DistributedLockService.LockHandle lockHandle = distributedLockService.acquireScheduleCycleLock(cyclePublicId, "rectify");
+        UUID companyId = scheduleCycleService.requireCanManage(email);
+        DistributedLockService.LockHandle lockHandle = distributedLockService.acquireScheduleCycleLock(companyId, cyclePublicId);
         try {
             ScheduleCycle cycle = scheduleCycleService.getCycle(email, cyclePublicId);
             if (cycle.getStatus() == ScheduleCycleStatus.RETIFICADO) {
@@ -76,8 +76,8 @@ public class ScheduleCyclePublicationService {
 
     @Transactional
     public ScheduleCycle archive(String email, UUID cyclePublicId) {
-        scheduleCycleService.requireCanManage(email);
-        DistributedLockService.LockHandle lockHandle = distributedLockService.acquireScheduleCycleLock(cyclePublicId, "archive");
+        UUID companyId = scheduleCycleService.requireCanManage(email);
+        DistributedLockService.LockHandle lockHandle = distributedLockService.acquireScheduleCycleLock(companyId, cyclePublicId);
         try {
             ScheduleCycle cycle = scheduleCycleService.getCycle(email, cyclePublicId);
             if (cycle.getStatus() == ScheduleCycleStatus.ARQUIVADO) {

@@ -16,6 +16,23 @@ def port(host_ip, published, target):
 
 
 class ComposeExposureTest(unittest.TestCase):
+    def test_production_redis_requires_external_tls_and_separate_credentials(self):
+        compose = Path(__file__).resolve().parents[2] / "docker-compose.prod.yml"
+        services = render(str(compose))["services"]
+        self.assertNotIn("redis", services)
+        for service, user in [("backend", "spring"), ("frontend", "bff")]:
+            env = services[service]["environment"]
+            self.assertNotIn("redis", services[service].get("depends_on", {}))
+            self.assertEqual(env["REDIS_HOST"], "ci-only-redis-host")
+            self.assertEqual(env["REDIS_PORT"], "6379")
+            self.assertEqual(env["REDIS_TLS"], "true")
+            self.assertEqual(env["REDIS_USERNAME"], user)
+            self.assertEqual(env["REDIS_PASSWORD"], f"ci-only-redis-{user}-password")
+            self.assertFalse(env.get("REDIS_URL"))
+            for other, config in services.items():
+                if other != service:
+                    self.assertNotIn(env["REDIS_PASSWORD"], config.get("environment", {}).values())
+
     def test_render_ignores_local_dotenv(self):
         with TemporaryDirectory() as directory:
             project = Path(directory)

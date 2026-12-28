@@ -1,4 +1,5 @@
 import { getToken } from 'next-auth/jwt';
+import { CORRELATION_HEADER, correlationIdFor, errorResponse, responseHeaders, type PublicApiError } from './api-error';
 import { NextResponse } from 'next/server';
 import { ENV } from '@/constants/env';
 import { getOptionalServerAccessToken } from '@/lib/auth/server-auth';
@@ -12,42 +13,6 @@ type BackendRequestOptions = {
   request?: Request;
   extraHeaders?: Record<string, string>;
 };
-
-type PublicApiError = {
-  code: string;
-  message: string;
-  status: number;
-  errorId: string;
-  correlationId: string;
-};
-
-const CORRELATION_HEADER = 'X-Correlation-ID';
-const SAFE_CORRELATION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-
-function correlationIdFor(request?: Request) {
-  const supplied = request?.headers.get(CORRELATION_HEADER);
-  return supplied && SAFE_CORRELATION_ID.test(supplied) ? supplied : crypto.randomUUID();
-}
-
-function errorResponse(status: number, code: string, message: string, correlationId: string) {
-  const error: PublicApiError = {
-    code,
-    message,
-    status,
-    errorId: `ERR-${crypto.randomUUID()}`,
-    correlationId,
-  };
-  return NextResponse.json(error, { status, headers: responseHeaders(correlationId) });
-}
-
-function responseHeaders(correlationId: string) {
-  return {
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'strict-origin-when-cross-origin',
-    [CORRELATION_HEADER]: correlationId,
-  };
-}
 
 export async function proxyBackend(path: string, options: BackendRequestOptions = {}) {
   const correlationId = correlationIdFor(options.request);

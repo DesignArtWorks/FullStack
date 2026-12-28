@@ -11,6 +11,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +27,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ScheduleCyclePublicationServiceTest {
+    private final UUID companyId = UUID.randomUUID();
+
     @Mock
     private ScheduleCycleService scheduleCycleService;
 
@@ -42,6 +46,21 @@ class ScheduleCyclePublicationServiceTest {
 
     @InjectMocks
     private ScheduleCyclePublicationService service;
+
+    @Test
+    void impedePublicacaoAntesDeGravarQuandoLockEstaIndisponivel() {
+        UUID cycle = UUID.randomUUID();
+        when(scheduleCycleService.requireCanManage("operator@example.invalid")).thenReturn(companyId);
+        when(distributedLockService.acquireScheduleCycleLock(companyId, cycle))
+                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.publish("operator@example.invalid", cycle));
+
+        assertEquals(503, error.getStatusCode().value());
+        verify(scheduleCycleRepository, never()).save(any());
+        verify(distributedLockService, never()).release(any());
+    }
 
     @Test
     void bloqueiaPublicacaoComAlertaCriticoSemCiencia() {
@@ -206,7 +225,8 @@ class ScheduleCyclePublicationServiceTest {
     }
 
     private void mockLock(UUID cyclePublicId, String action) {
-        when(distributedLockService.acquireScheduleCycleLock(cyclePublicId, action))
+        when(scheduleCycleService.requireCanManage("admin@escala.local")).thenReturn(companyId);
+        when(distributedLockService.acquireScheduleCycleLock(companyId, cyclePublicId))
                 .thenReturn(new DistributedLockService.LockHandle("lock:" + action, cyclePublicId.toString(), true));
     }
 }
