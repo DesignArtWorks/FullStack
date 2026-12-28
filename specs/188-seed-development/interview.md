@@ -1,0 +1,7 @@
+# Entrevista da #188
+
+Wemerson pediu iniciar a #188 após o merge do #186, restringir DataInitializer ao desenvolvimento e validar em ambiente descartável. Fonte complementar [critérios da #188](https://github.com/DesignArtWorks/FullStack/issues/188), filha da #99.
+
+O objetivo é impedir que a inicialização automática crie empresas e contas demonstrativas fora de uma solicitação local explícita. Afeta operadores e todos os tenants. O sucesso exige zero exemplos em perfil ausente, misto ou não local, manutenção das estruturas obrigatórias e idempotência no ambiente autorizado. H1 limitado à alteração e aos testes locais solicitados. Sem modificação do ambiente existente, da #136, publicação ou promoção. H2 após a fatia validada.
+
+Wemerson esclareceu nesta conversa que os seis usuários servem exclusivamente ao desenvolvimento local. Em seguida confirmou identidades e credenciais distintas e precisou que “root” designa a conta da aplicação com permissão geral. O usuário PostgreSQL é independente. A #188 não inclui criação de administrador, cadastro público privilegiado, alteração de permissões ou troca de senha. A decisão de implementação para a demonstração é aceitar senhas individuais opcionais por ambiente e gerar valores aleatórios não divulgados na ausência delas.
