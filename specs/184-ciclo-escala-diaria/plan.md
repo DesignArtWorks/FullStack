@@ -15,10 +15,10 @@ Dossiê: [interview.md](interview.md). Gate: PENDING. Execução por fases.
 
 ## Desenho técnico proposto
 
-1. **Dados.** Migration aditiva: origem, versão do ciclo e publicação que cancelou o turno em `work_shifts`, com o mesmo vínculo de cancelamento e o status anterior nas trocas e nos turnos; início e fim nas atribuições; tabela com a cópia de cada versão publicada; restrição única de ciclo, pessoa e dia nas atribuições. Conferir duplicatas antes de criar a restrição.
+1. **Dados.** Migration aditiva: origem, versão do ciclo e publicação que cancelou o turno em `work_shifts`, com o mesmo vínculo de cancelamento e o status anterior nas trocas e nos turnos; início e fim nas atribuições; tabela com a cópia de cada versão publicada; restrição única de ciclo, pessoa e dia nas atribuições. Conferir duplicatas antes de criar a restrição. Vincular a troca ao turno de compensação que ela gera. Remover `uk_work_shift_employee_date` da entidade `WorkShift` e, se existir, do banco: ela inclui cancelados e impediria a substituição em bancos criados com `ddl-auto: update`. Fica o índice parcial `uq_work_shifts_active_employee_day`.
 2. **Caso de uso.** Um serviço de domínio puro recebe ciclo, turnos atuais, trocas e data atual e devolve o que criar e cancelar. A persistência fica em adapter, seguindo o padrão de `core/scheduling`.
 3. **Transação.** Publicação, turnos, trocas, cópia e auditoria no mesmo commit do PostgreSQL. Cancelar antes de inserir, com flush entre os passos, para respeitar o índice único de turno ativo.
-4. **Concorrência.** Bloqueio por empresa e mês, compartilhado com a geração e mantido até o fim da transação. `@Version` e índice único são a garantia final; Redis não substitui o banco (CON-05).
+4. **Concorrência.** Bloqueio por empresa e mês, compartilhado com a geração. Reaproveitar o `DistributedLockService` da #173, que já mantém o bloqueio até o fim da transação, hoje com chaves separadas para ciclo e geração. `@Version` e índice único são a garantia final; Redis não substitui o banco (CON-05).
 5. **Contrato.** Nova prévia `GET /api/v1/scheduling/cycles/{id}/publication-preview`. `POST .../publish` recebe a referência da prévia e devolve contagens; divergência retorna 409. Rota BFF e `OpenApiController` acompanham.
 6. **Leitura.** As consultas do dia, do mês e do painel desconsideram turnos substituídos.
 
@@ -58,6 +58,11 @@ Sem mensageria, dependência ou serviço AWS novos. Para 200 pessoas, são cerca
 
 ## Recuperação
 
-Desligar a sincronização por configuração devolve a publicação ao comportamento atual. A migration é aditiva e pode permanecer. Após uma publicação com defeito, a restauração volta ao estado anterior a ela, de hoje em diante e em operação auditada: cancela os turnos que ela criou e reativa os turnos e as trocas que ela cancelou. Reaplicar a versão defeituosa não é recuperação. Por isso, cada cancelamento registra a publicação que o causou e o status anterior, que é o restaurado, inclusive na primeira publicação, quando não há versão anterior do ciclo.
+Desligar a sincronização por configuração devolve a publicação ao comportamento atual. A migration é aditiva e pode permanecer.
 
-Só a publicação mais recente pode ser desfeita. Se um dia mudou depois dela, por edição ou troca decidida, a recuperação é recusada com a lista desses dias e nada muda até uma pessoa resolvê-los. Trocas ainda abertas sobre turnos da publicação desfeita são canceladas com motivo. Tudo ocorre em uma transação, sob o mesmo bloqueio por empresa e mês.
+Desfazer uma publicação com defeito é uma operação auditada, em uma transação e sob o bloqueio de empresa e mês. Reaplicar a versão defeituosa não é recuperação.
+
+1. **Alcance.** Só a publicação mais recente, de hoje em diante. Dias que já passaram seguem RN-PLAN-184-02: não mudam e são listados para correção manual.
+2. **Recusa.** Se um dia futuro mudou por qualquer motivo desde a publicação (edição, troca decidida, presença ou falta), nada é desfeito e os dias são listados. A comparação usa a versão de cada turno.
+3. **Turnos e trocas.** Os turnos criados por ela são cancelados. Os turnos e trocas que ela cancelou voltam ao status anterior, guardado no cancelamento. Trocas abertas depois sobre os turnos desfeitos são canceladas com motivo.
+4. **Ciclo.** Volta a rascunho na primeira publicação ou a retificado quando há versão anterior, que passa a ser a vigente. A cópia defeituosa fica no histórico, marcada como desfeita, e seu número não é reutilizado.

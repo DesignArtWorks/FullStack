@@ -62,7 +62,7 @@ Como gestor, quero ver quantas edições e trocas serão desfeitas antes de conf
 | FR-001 | Gravar a escala diária e o status do ciclo juntos, ou nada | 01 | US1 |
 | FR-002 | Limitar a substituição a hoje em diante, no fuso do ciclo, e às pessoas alcançadas | 02, 04 | US1, US2 |
 | FR-003 | Cancelar os turnos substituídos, preservar o histórico e não os exibir nem contar como escala vigente | 01 | US1 |
-| FR-004 | Cancelar trocas pendentes ou aprovadas sobre turnos substituídos, com motivo | 03 | US1 |
+| FR-004 | Cancelar, com motivo, trocas pendentes ou aprovadas cujo turno original ou de compensação foi substituído | 03 | US1 |
 | FR-005 | Mostrar antes da confirmação o que será criado, cancelado e desfeito, sem bloquear | 03 | US3 |
 | FR-006 | Tratar a repetição da mesma versão como operação sem efeito | 01 | US1 |
 | FR-007 | Permitir publicar um ciclo retificado e guardar cada versão publicada | 01 | US2 |

@@ -35,7 +35,7 @@ O texto de Q001 informava que cada publicação apaga edições manuais e desfaz
 | PROV-005 | Ciclo retificado não pode ser publicado de novo | [FATO] | `ScheduleCyclePublicationService.publish` | FR-007 |
 | PROV-006 | Só são substituídos turnos de pessoas do ciclo ou da versão anterior dele | [PRESSUPOSTO] | Proposta, protege outras unidades | RN-PLAN-184-04 |
 | PROV-007 | Turnos substituídos são cancelados, não apagados | [RESTRIÇÃO] | CON-05 e chave estrangeira das trocas | FR-003 |
-| PROV-008 | Trocas pendentes ou aprovadas sobre turnos substituídos são canceladas com motivo | [PRESSUPOSTO] | Proposta, decorre de PROV-001 | FR-004 |
+| PROV-008 | Trocas pendentes ou aprovadas cujo turno original ou de compensação foi substituído são canceladas com motivo | [PRESSUPOSTO] | Proposta, decorre de PROV-001 | FR-004 |
 | PROV-009 | O aviso de perdas não bloqueia a publicação | [PRESSUPOSTO] | Proposta | FR-005 |
 | PROV-010 | O gatilho de capacidade mínima converte o setor (UUID) para BIGINT e falha em UPDATE | [EVIDÊNCIA] | Reproduzido em PostgreSQL 16 temporário com migrations e SQL de `2cb6388` | T002 |
 | PROV-016 | A EC 141/2026 limita a semana normal a 42 h desde 2026-12-16 e a 40 h a partir de 2027-12-16, com dois repousos semanais. O código usa 44 h e aceita seis dias seguidos | [EVIDÊNCIA] | Resumos do texto: [JurisNauta](https://jurisnauta.com/vade-mecum/emendas-constitucionais/emenda-constitucional-141-de-16-de-outubro-de-2026) e [CNI](https://conexaotrabalho.portaldaindustria.com.br/media/publication/files/RT%20Informa%20-%20N.%2046%20Novembro%20-%20Emenda%20Constitucional%20no%20141%202026%20altera%20a%20duracao...pdf), lidos em 2026-12-28. Texto oficial não conferido; exige revisão trabalhista | FR-010 |

@@ -11,7 +11,7 @@ Nenhuma tarefa de código começa antes do H1.
 ## Fase 1 — Base
 
 - [ ] T002 Corrigir o tipo do setor no gatilho de capacidade mínima, com teste em PostgreSQL real e gatilho ligado (CON-04). Preferir issue e PR próprios.
-- [ ] T003 Criar a migration aditiva e verificar duplicatas existentes (FR-003, FR-007, FR-009).
+- [ ] T003 Criar a migration, verificar duplicatas e remover a unicidade que inclui turnos cancelados (FR-003, FR-004, FR-007, FR-009).
 - [ ] T004 Unificar a validação de jornada do ciclo e da escala diária, com limite semanal e repousos por data de vigência (FR-010, PROV-016). A atualização dos parâmetros legais também afeta a escala diária atual; preferir issue e PR próprios.
 
 ## Fase 2 — US1, MVP
@@ -33,7 +33,7 @@ Nenhuma tarefa de código começa antes do H1.
 ## Fase 4 — US3 e entrega
 
 - [ ] T014 Criar a prévia no backend, BFF e tela, com conflito 409 (FR-005).
-- [ ] T017 Testar a recuperação após publicação com defeito, inclusive a primeira do mês, com status anterior de cada troca, edição posterior, troca aberta depois e publicação mais nova (FR-003, FR-004, FR-007).
+- [ ] T017 Testar a recuperação após publicação com defeito, inclusive a primeira do mês, com status anterior de cada troca, estado do ciclo, dias já passados, edição ou presença posterior, troca aberta depois e publicação mais nova (FR-003, FR-004, FR-007).
 - [ ] T015 Atualizar `OpenApiController` e documentação do contrato.
 - [ ] T016 Executar lint, typecheck, build, testes, Docker, health e OpenAPI; anexar evidências à #37 e à #99.
 
