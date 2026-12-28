@@ -19,4 +19,6 @@ Um gestor precisa de publicação única e cada usuário deve estar sujeito aos 
 
 ## Limites e prontidão
 
-Sem provisionamento ou custos nesta fase. A #143 registrou a autenticação local em #177 e o inventário em #180. A configuração local não comprova TLS ou failover do ElastiCache. Preservar #136 e main. DoR pendente das decisões da entrevista.
+Sem provisionamento ou custos nesta fase. A #143 registrou a autenticação local em #177 e o inventário em #180. A configuração local não comprova TLS ou failover do ElastiCache. Preservar #136 e main. Arquitetura da T005 aprovada no dossiê. A homologação AWS segue pendente.
+
+FR-03 também cobre docker-compose.prod.yml. Exigir DNS externo e credenciais distintas por serviço, TLS obrigatório e nenhum servidor Redis embutido. A configuração local da #143 permanece independente.

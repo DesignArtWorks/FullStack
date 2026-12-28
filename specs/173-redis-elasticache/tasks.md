@@ -8,7 +8,7 @@
 - [x] T003 · US1 FR-01 e FR-04 → SC-01 e SC-04. Implementar comportamento aprovado, atualizar contrato e provar GREEN.
 - [x] H2 · Wemerson aprovou 40d0426 e a91b2bc na conversa e autorizou T004 em ambiente descartável.
 - [x] T004 · US1 FR-02 → SC-02. Provar limites, concorrência, expiração, recuperação e isolamento em duas instâncias.
-- [ ] T005 · US2 FR-03 → SC-03. Validar autenticação, TLS, certificado inválido e reconexão nos dois clientes.
+- [x] T005 · US2 FR-03 → SC-03. Validar autenticação, TLS, certificado inválido e reconexão nos dois clientes.
 - [ ] T006 · FR-05 → SC-05. Testes, lint, typecheck, builds, Docker, health, Swagger/OpenAPI, SCA, scanner, CON-01 a CON-09, PR e checks.
 - [ ] T007 · Vincular resultados e rollback à #99. Manter homologação e promoção pendentes até decisões próprias.
 
@@ -56,3 +56,12 @@ Retomada solicitada por Wemerson. A sincronização local 0852db0 incorporou dev
 - A interrupção da réplica titular causou rollback. Após expirar a chave órfã, a outra réplica realizou uma única retificação. A indisponibilidade do Redis bloqueou a gravação com 503. O arquivamento passou após reconexão.
 - T006 parcial. Java 25 com mvn -Dapi.version=1.44 -Pintegration clean package, 220 testes sem falhas, erros ou skips. Passaram 28 testes Python e 20 Playwright. Node 26, typecheck e build aprovados, lint com 77 avisos e zero erros. Trivy 0.74.0 sem HIGH ou CRITICAL bloqueante no SBOM Java e nos três lockfiles JS conforme política da CI.
 - T005 aguarda decisão de arquitetura. Permanecem telemetria de FR-04, homologação gerenciada, revisão pré-PR, CI remota e T007. Sem aceite de produção.
+
+### T005 · FR-03 → SC-03 · aceite local do laboratório
+
+- Aprovação de Wemerson no dossiê. RED em bf0fef3 com seis conexões indevidas no teste do BFF. GREEN em 4803a77 com RedisTransportConfigurationTest e redis-counter.spec.ts. AUTH precede gravações, sem repetição na perda de resposta simulada do BFF. O teste Spring verifica a política do Lettuce, sem simular perda de pacote no provedor.
+- RED do teste de Compose contra o serviço Redis sem TLS. GREEN em 4ae0e95 com docker compose config sintético, check_compose_exposure.py e test_compose_exposure.py. A ausência individual de REDIS_HOST, REDIS_SPRING_PASSWORD ou REDIS_BFF_PASSWORD impede renderização. Compose de desenvolvimento preservado.
+- scripts/security/redis-replicas.py e redis_lab_tls.py com Redis 7.4, PostgreSQL 17, Spring real em Docker e Next real no host. Repetição de T004 aprovada. Cadeia inválida, hostname incorreto e credenciais revogadas bloquearam ambos os clientes com 503 e liveness 200. ACLs separadas, reconexão e troca de clientes com novas credenciais aprovadas. Health, Swagger e OpenAPI validados em homolog local.
+- Variáveis Redis renderizadas do Compose com endereço e credenciais do laboratório. Em production, OpenAPI indisponível publicamente, seis contatos sem token retornaram 400 e o sétimo 429. Os dois contadores registraram sete com TTL. Não houve envio ao Google. O Compose ainda precisa injetar RECAPTCHA_SECRET no Spring e disponibilizar a chave pública no build do Next antes de validar contato real. Acompanhar no gate #99/#143. A pilha de produção completa e o failover gerenciado permanecem sem homologação.
+- T006 parcial. Java 25, mvn -o -B -Dapi.version=1.44 -Pintegration clean package passou com 222 testes, zero falhas, erros ou skips. Python 29 e Playwright 21 passaram. Node 26, typecheck, lint com 77 avisos e zero erros e build passaram. Trivy 0.74.0 sem HIGH ou CRITICAL bloqueante nos quatro alvos. Inventário local com cinco pendências em 18. Sem mudança de credenciais reais.
+- CON-01/02 preservados nos adaptadores, CON-03/04 revalidados por T004 e T005, CON-05 evidências sintéticas, CON-06 contratos preservados, CON-07 revisão de experiência pendente, CON-08 CI pendente, CON-09 PR pendente. Telemetria FR-04, T006 e T007 continuam abertas. Sem liberação de produção.

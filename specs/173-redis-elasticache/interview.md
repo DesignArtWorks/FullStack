@@ -25,3 +25,9 @@ Após a abertura da #173, Wemerson aprovou nesta conversa a política proposta p
 ## H2 · segunda fase
 
 Wemerson aprovou os dois commits da primeira fase e pediu concorrência e recuperação com duas réplicas reais. Executar T004, incluindo a proteção de titularidade e o teste de perda da chave previsto em FR-02. Pagamento e mensageria são uma consulta de arquitetura separada, sem autorização para alterar contratos financeiros. Preservar #136 e main.
+
+## T005 · aprovação de Wemerson na retomada após bf0fef3
+
+Aprovação explícita nesta conversa para o endpoint primário privado sem sharding, TLS com validação da cadeia e do hostname, usuários separados por cliente, 700 ms no BFF e 2 s no Spring, falha 503 sem repetir escrita incerta. Implementar e validar em laboratório descartável. Sem provisionar AWS, alterar o Redis local ou promover para main. A publicação futura depende do gate de segurança.
+
+Wemerson solicitou em seguida corrigir a incompatibilidade do Compose de produção sem TLS. O contrato aprovado usa o primário privado externo, sem subir infraestrutura. Preservar o Compose de desenvolvimento.
