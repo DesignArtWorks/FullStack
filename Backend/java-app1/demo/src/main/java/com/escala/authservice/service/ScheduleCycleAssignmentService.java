@@ -12,12 +12,17 @@ import com.escala.authservice.repository.ScheduleCycleAssignmentRepository;
 import com.escala.authservice.scheduling.domain.enums.ModalidadeTrabalho;
 import com.escala.authservice.scheduling.domain.monthly.LegendCatalogService;
 import com.escala.authservice.scheduling.domain.monthly.LegendCode;
+import com.escala.authservice.scheduling.domain.monthly.LegendImpact;
 import com.escala.authservice.scheduling.domain.monthly.MonthlyCounterCalculator;
 import com.escala.authservice.scheduling.domain.monthly.ScheduleCounterSnapshot;
+import com.escala.authservice.scheduling.domain.policy.ParametrosRegrasTrabalhistas;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,6 +35,8 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class ScheduleCycleAssignmentService {
+    private static final ParametrosRegrasTrabalhistas LABOR_PARAMETERS = ParametrosRegrasTrabalhistas.padraoBrasil();
+
     private final ScheduleCycleService scheduleCycleService;
     private final ScheduleCycleAssignmentRepository assignmentRepository;
     private final EmployeeRepository employeeRepository;
@@ -45,6 +52,7 @@ public class ScheduleCycleAssignmentService {
         scheduleCycleService.requireCanManage(email);
         ScheduleCycle cycle = scheduleCycleService.getCycle(email, cyclePublicId);
         ensureEditable(cycle);
+        applyDefaultTime(cycle, request);
         List<CycleAssignmentItemRequest> items = request == null || request.assignments() == null
                 ? List.of()
                 : request.assignments();
@@ -55,7 +63,10 @@ public class ScheduleCycleAssignmentService {
                 .map(item -> toEntity(cycle, cycleMonth, employeeDateKeys, item))
                 .toList();
 
+        // Avanca a versao do ciclo: uma publicacao simultanea nao pode gravar uma grade ja trocada.
+        cycle.setUpdatedAt(OffsetDateTime.now());
         assignmentRepository.deleteByCycleId(cycle.getId());
+        assignmentRepository.flush();
         return assignmentRepository.saveAll(assignments);
     }
 
@@ -98,6 +109,11 @@ public class ScheduleCycleAssignmentService {
         LegendCode legend = legendCatalogService.findByCode(item.legendCode())
                 .orElseThrow(() -> new IllegalArgumentException("Legenda de escala invalida"));
 
+        boolean worked = legend.impact() == LegendImpact.WORKED;
+        LocalTime startTime = worked ? item.startTime() : null;
+        LocalTime endTime = worked ? item.endTime() : null;
+        requireValidWindow(startTime, endTime);
+
         return ScheduleCycleAssignment.builder()
                 .cycle(cycle)
                 .company(cycle.getCompany())
@@ -106,9 +122,43 @@ public class ScheduleCycleAssignmentService {
                 .legendCode(legend.code())
                 .legendLabel(legend.label())
                 .legendImpact(legend.impact().name())
-                .plannedMinutes(legend.plannedHours().toMinutes())
+                .plannedMinutes(plannedMinutes(cycle, legend, startTime, endTime))
+                .startTime(startTime)
+                .endTime(endTime)
                 .modality(item.modality() == null ? ModalidadeTrabalho.PRESENCIAL : item.modality())
                 .build();
+    }
+
+    /** Horario ausente no pedido mantem o atual. */
+    private void applyDefaultTime(ScheduleCycle cycle, CycleAssignmentsRequest request) {
+        if (request == null || (request.defaultStartTime() == null && request.defaultEndTime() == null)) {
+            return;
+        }
+        requireValidWindow(request.defaultStartTime(), request.defaultEndTime());
+        cycle.setDefaultStartTime(request.defaultStartTime());
+        cycle.setDefaultEndTime(request.defaultEndTime());
+    }
+
+    /** Mesma regra da escala diaria: inicio e fim no mesmo dia. */
+    private void requireValidWindow(LocalTime startTime, LocalTime endTime) {
+        if (startTime == null && endTime == null) {
+            return;
+        }
+        if (startTime == null || endTime == null) {
+            throw new IllegalArgumentException("Informe o horario inicial e o final");
+        }
+        if (!startTime.isBefore(endTime)) {
+            throw new IllegalArgumentException("Horario inicial deve ser anterior ao horario final");
+        }
+    }
+
+    private long plannedMinutes(ScheduleCycle cycle, LegendCode legend, LocalTime startTime, LocalTime endTime) {
+        LocalTime start = startTime != null ? startTime : cycle.getDefaultStartTime();
+        LocalTime end = endTime != null ? endTime : cycle.getDefaultEndTime();
+        if (legend.impact() != LegendImpact.WORKED || start == null || end == null) {
+            return legend.plannedHours().toMinutes();
+        }
+        return LABOR_PARAMETERS.semIntervaloMinimo(Duration.between(start, end)).toMinutes();
     }
 
     private void validateItem(

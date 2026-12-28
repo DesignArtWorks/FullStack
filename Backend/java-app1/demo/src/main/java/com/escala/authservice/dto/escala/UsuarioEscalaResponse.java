@@ -10,6 +10,8 @@ import lombok.Data;
 @Builder
 public class UsuarioEscalaResponse {
     private UUID id;
+    /** Identificador usado pelas atribuicoes do ciclo mensal. */
+    private UUID publicId;
     private String fullName;
     private String username;
     private String email;
@@ -32,6 +34,7 @@ public class UsuarioEscalaResponse {
 
         return UsuarioEscalaResponse.builder()
                 .id(employee.getId())
+                .publicId(employee.getPublicId())
                 .fullName(employee.getFullName())
                 .username(employee.getUser() == null ? null : employee.getUser().getUsername())
                 .email(employee.getEmail())

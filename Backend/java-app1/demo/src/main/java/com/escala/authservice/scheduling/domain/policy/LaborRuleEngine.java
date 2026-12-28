@@ -32,7 +32,8 @@ public class LaborRuleEngine {
                 new EscalaDozeTrintaSeisRule(),
                 new PadraoEscalaRule(),
                 new IntervaloInterjornadaRule(),
-                new DescansoSemanalRule()
+                new DescansoSemanalRule(),
+                new RepousosSemanaisRule()
         ), parametros);
     }
 
@@ -119,11 +120,12 @@ public class LaborRuleEngine {
             LocalDate inicioSemana = jornada.data().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
             LocalDate fimSemana = jornada.data().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
             Duration totalSemana = jornadasDoPeriodo(jornada, jornadasRelacionadas, inicioSemana, fimSemana).stream()
-                    .map(JornadaPlanejada::duracao)
+                    .map(parametros::duracaoSemIntervalo)
                     .reduce(Duration.ZERO, Duration::plus);
 
-            if (totalSemana.compareTo(parametros.jornadaSemanalMaxima()) > 0) {
-                return Optional.of("Jornada semanal excede o limite configurado");
+            Duration maximo = parametros.limiteSemanalEm(jornada.data()).jornadaMaxima();
+            if (totalSemana.compareTo(maximo) > 0) {
+                return Optional.of("Jornada semanal excede o limite de " + maximo.toHours() + " horas");
             }
             return Optional.empty();
         }
@@ -302,6 +304,30 @@ public class LaborRuleEngine {
                 }
             }
             return maior;
+        }
+    }
+
+    /** Dias sem turno na semana de segunda a domingo, conforme a regra vigente na data do turno. */
+    private static class RepousosSemanaisRule implements RegraTrabalhista {
+        @Override
+        public Optional<String> validar(
+                JornadaPlanejada jornada,
+                List<JornadaPlanejada> jornadasRelacionadas,
+                ParametrosRegrasTrabalhistas parametros
+        ) {
+            int repousosMinimos = parametros.limiteSemanalEm(jornada.data()).repousosMinimos();
+            if (repousosMinimos <= 1) {
+                return Optional.empty();
+            }
+            LocalDate inicioSemana = jornada.data().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            long diasTrabalhados = jornadasDoPeriodo(jornada, jornadasRelacionadas, inicioSemana, inicioSemana.plusDays(6)).stream()
+                    .map(JornadaPlanejada::data)
+                    .distinct()
+                    .count();
+            if (7 - diasTrabalhados < repousosMinimos) {
+                return Optional.of("A semana exige " + repousosMinimos + " dias de repouso");
+            }
+            return Optional.empty();
         }
     }
 

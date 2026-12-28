@@ -45,4 +45,10 @@ public interface ScheduleCycleRepository extends JpaRepository<ScheduleCycle, UU
             order by cycle.year desc, cycle.month desc
             """)
     java.util.List<ScheduleCycle> findAllByCompanyId(@Param("companyId") java.util.UUID companyId);
+
+    java.util.List<ScheduleCycle> findByCompanyIdAndYearAndMonthAndStatusIn(
+            UUID companyId, int year, int month, java.util.Collection<ScheduleCycleStatus> statuses);
+
+    boolean existsByCompanyIdAndYearAndMonthAndStatusIn(
+            UUID companyId, int year, int month, java.util.Collection<ScheduleCycleStatus> statuses);
 }

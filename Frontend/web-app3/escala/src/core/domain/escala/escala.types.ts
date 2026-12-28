@@ -43,6 +43,8 @@ export type Escala = {
 
 export type UsuarioEscala = {
   id: string;
+  /** Identificador usado pelas atribuicoes do ciclo mensal. */
+  publicId?: string;
   nome: string;
   username?: string | null;
   email: string;

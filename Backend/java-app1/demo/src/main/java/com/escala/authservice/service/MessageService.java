@@ -174,6 +174,10 @@ public class MessageService {
         policyService.requireCanAccessShift(decider, shift1);
         policyService.requireCanAccessShift(decider, shift2);
 
+        if (shift1.getStatus() == ShiftStatus.CANCELLED || shift2.getStatus() == ShiftStatus.CANCELLED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Escala cancelada ou substituida nao pode ser trocada");
+        }
+
         Employee emp1 = shift1.getEmployee();
         Employee emp2 = shift2.getEmployee();
         shift1.setEmployee(emp2);

@@ -52,6 +52,18 @@ export function preferredLegendByImpact(legends: ScheduleLegend[], impact: Sched
   );
 }
 
+/** A API devolve HH:mm:ss; o campo de hora usa HH:mm. */
+export function toTimeInput(value?: string | null) {
+  return value ? value.slice(0, 5) : '';
+}
+
+/** Mesma regra do backend: inicio e fim juntos, no mesmo dia. */
+export function timeWindowError(startTime: string, endTime: string) {
+  if (!startTime && !endTime) return null;
+  if (!startTime || !endTime) return 'Informe o horario inicial e o final.';
+  return startTime < endTime ? null : 'O horario inicial deve ser anterior ao final.';
+}
+
 export function assignmentKey(employeeId: string, date: string) {
   return `${employeeId}::${date}`;
 }
@@ -62,6 +74,8 @@ export type AssignmentDraft = {
   date: string;
   legendCode: string;
   modality: 'PRESENCIAL' | 'REMOTO';
+  startTime: string;
+  endTime: string;
 };
 
 export type EditingCell = {
@@ -78,6 +92,8 @@ export function buildAssignmentDraftMap(assignments: ScheduleCycleAssignment[]) 
       date: assignment.date,
       legendCode: assignment.legendCode,
       modality: assignment.modality,
+      startTime: toTimeInput(assignment.startTime),
+      endTime: toTimeInput(assignment.endTime),
     };
     return accumulator;
   }, {});

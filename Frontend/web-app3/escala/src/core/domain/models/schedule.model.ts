@@ -88,6 +88,19 @@ export interface ScheduleCycle {
   archivedBy?: string | null;
   createdAt: string;
   updatedAt: string;
+  defaultStartTime?: string | null;
+  defaultEndTime?: string | null;
+  /** Preenchido so na resposta da publicacao. */
+  publication?: CyclePublication | null;
+}
+
+export interface CyclePublication {
+  businessVersion: number;
+  effectiveFrom: string;
+  createdShifts: number;
+  cancelledShifts: number;
+  cancelledSwaps: number;
+  keptSwaps: number;
 }
 
 export interface CreateScheduleCycleInput {
@@ -107,6 +120,9 @@ export interface ScheduleCycleAssignment {
   legendImpact: ScheduleLegendImpact;
   plannedMinutes: number;
   modality: 'PRESENCIAL' | 'REMOTO';
+  /** Ajuste do dia. Sem valor, vale o horario padrao do ciclo. */
+  startTime?: string | null;
+  endTime?: string | null;
 }
 
 export interface ScheduleCycleAssignmentInput {
@@ -114,10 +130,14 @@ export interface ScheduleCycleAssignmentInput {
   date: string;
   legendCode: string;
   modality?: 'PRESENCIAL' | 'REMOTO';
+  startTime?: string;
+  endTime?: string;
 }
 
 export interface ReplaceScheduleCycleAssignmentsInput {
   assignments: ScheduleCycleAssignmentInput[];
+  defaultStartTime?: string;
+  defaultEndTime?: string;
 }
 
 export interface ScheduleCycleCounter {

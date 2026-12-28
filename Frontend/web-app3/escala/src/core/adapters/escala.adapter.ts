@@ -72,6 +72,7 @@ export function adaptUsuarioEscalaDtoToUsuarioEscala(dto: AnyRecord): UsuarioEsc
 
   return {
     id: asString(dto.id),
+    publicId: dto.publicId ? asString(dto.publicId) : undefined,
     nome: asString(first(dto.nome, dto.fullName, dto.name, user.username), 'Funcionario'),
     username: first(dto.username, user.username, null),
     email: asString(first(dto.email, user.email)),
