@@ -34,12 +34,17 @@ export function periodoVisivel(data: Date, visao: VisaoCalendario): Intervalo {
   return intervalo(startOfWeek(startOfMonth(data), SEMANA), endOfWeek(endOfMonth(data), SEMANA));
 }
 
+/** Dia atual no Brasil. O servidor roda em UTC e, a noite, ja estaria no dia seguinte. */
+function hojeNoBrasil() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+}
+
 /** Le `data` e `visao` da URL. Valor ausente ou invalido abre o mes atual. */
 export function lerPeriodoDaUrl(params: Record<string, string | string[] | undefined> = {}) {
   const { data, visao } = params;
   const dataValida = typeof data === 'string' && DATA_ISO.test(data) && isValid(parseISO(data));
   return {
-    data: dataValida ? data : undefined,
+    data: dataValida ? data : hojeNoBrasil(),
     visao: (visao === 'week' || visao === 'year' ? visao : 'month') as VisaoCalendario,
   };
 }

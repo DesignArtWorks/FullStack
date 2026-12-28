@@ -14,7 +14,7 @@ export default async function EscalaPage({ searchParams }: EscalaPageProps) {
   const { session, accessToken } = await getRequiredServerAuth();
 
   const { data, visao } = lerPeriodoDaUrl(await searchParams);
-  const dataAberta = data ? parseISO(data) : new Date();
+  const dataAberta = parseISO(data);
   const periodo = periodoVisivel(dataAberta, visao);
   const roles = session.user.roles ?? [];
   const canViewAllEscalas = canManageSchedules(roles);

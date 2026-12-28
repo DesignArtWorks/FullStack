@@ -123,6 +123,11 @@ test.describe('Contrato BFF: escala, trocas e ponto', () => {
       await expect(page.getByRole('heading', { name: '2027', exact: true })).toBeVisible();
       await expect(page.getByRole('main').getByRole('img', { name: 'Treinamento tenant-a' })).toBeVisible();
 
+      // Sem data na URL, a tela abre o mesmo dia que o servidor carregou.
+      await page.clock.setFixedTime(new Date('2030-01-15T12:00:00Z'));
+      await page.goto('/dashboard/escala');
+      await expect(page.getByRole('main').getByText('Treinamento tenant-a')).toBeVisible();
+
       await page.goto('/dashboard/escala?data=2027-05-15&visao=week');
       await expect(page.getByRole('button', { name: 'Semanal' })).toBeVisible();
       await expect(page.getByRole('main').getByText('Treinamento tenant-a')).toBeVisible();
