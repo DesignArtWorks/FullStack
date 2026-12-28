@@ -208,7 +208,7 @@ public class OpenApiController {
         paths.put("/api/v1/companies/{id}", path(
                 get("Empresas", "Buscar empresa", "Retorna os dados de uma empresa por ID.", pathParam("id", "ID da empresa.")),
                 null,
-                put("Empresas", "Atualizar empresa", "Atualiza cadastro e dados operacionais da empresa.", "CompanyRequest", pathParam("id", "ID da empresa.")),
+                put("Empresas", "Atualizar empresa", "Atualiza cadastro e dados operacionais da empresa. planType e trialExpiresAt sao aceitos somente de SYSTEM_ADMIN; os demais perfis recebem 403.", "CompanyRequest", pathParam("id", "ID da empresa.")),
                 null,
                 delete("Empresas", "Excluir empresa", "Remove a empresa informada quando permitido pelas regras de persistencia.", pathParam("id", "ID da empresa."))
         ));

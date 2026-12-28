@@ -67,14 +67,9 @@ public class EmployeeService {
     public Employee create(String requesterEmail, EmployeeRequest request) {
         Company company = getRequesterCompany(requesterEmail);
         checkEmployeeAdmin(requesterEmail, company);
-        // Trava a empresa: contar os ativos e inserir passam a ser atomicos por empresa.
-        companyRepository.lockById(company.getId());
+        lockCompany(company);
         validateEmployeeRequest(company, request, null);
-
-        int currentCount = (int) employeeRepository.countByActiveTrueAndCompanyId(company.getId());
-        if (!checkPlanLimitUseCase.canAddEmployee(company.getPlanType(), currentCount)) {
-            throw new IllegalStateException("Limite de funcionários atingido para o plano atual: " + company.getPlanType() + ". Faça upgrade do seu plano.");
-        }
+        requireEmployeeSlot(company);
 
         return employeeRepository.save(Employee.builder()
                 .fullName(request.getFullName().trim())
@@ -86,11 +81,19 @@ public class EmployeeService {
                 .build());
     }
 
+    @Transactional
     public Employee update(String requesterEmail, UUID id, EmployeeRequest request) {
         Company requesterCompany = getRequesterCompany(requesterEmail);
         Employee employee = findAccessibleEmployee(id, requesterCompany.getId());
         checkEmployeeAdmin(requesterEmail, employee.getCompany());
+        boolean reactivating = !employee.isActive() && Boolean.TRUE.equals(request.getActive());
+        if (reactivating) {
+            lockCompany(employee.getCompany());
+        }
         validateEmployeeRequest(employee.getCompany(), request, employee.getId());
+        if (reactivating) {
+            requireEmployeeSlot(employee.getCompany());
+        }
 
         employee.setFullName(request.getFullName().trim());
         employee.setEmail(normalizeEmail(request.getEmail()));
@@ -108,6 +111,18 @@ public class EmployeeService {
 
         employee.setActive(false);
         employeeRepository.save(employee);
+    }
+
+    /** Trava a empresa: contar os ativos e ocupar uma vaga do plano passam a ser atomicos por empresa. */
+    private void lockCompany(Company company) {
+        companyRepository.lockById(company.getId());
+    }
+
+    private void requireEmployeeSlot(Company company) {
+        int currentCount = (int) employeeRepository.countByActiveTrueAndCompanyId(company.getId());
+        if (!checkPlanLimitUseCase.canAddEmployee(company.getPlanType(), currentCount)) {
+            throw new IllegalStateException("Limite de funcionários atingido para o plano atual: " + company.getPlanType() + ". Faça upgrade do seu plano.");
+        }
     }
 
     private Sector resolveSector(Company company, UUID id) {
