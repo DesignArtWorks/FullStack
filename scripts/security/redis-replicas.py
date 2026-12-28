@@ -1,6 +1,5 @@
 """#173/T004/T005. Run from a clean build. No live databases, tokens or ports are inputs."""
 import base64
-import redis_lab_tls as tls
 import json
 import os
 import secrets
@@ -15,6 +14,9 @@ from contextlib import contextmanager
 from http.client import HTTPConnection
 from pathlib import Path
 from uuid import UUID
+
+import redis_lab_tls as tls
+from check_compose_exposure import render
 
 ROOT = Path(__file__).resolve().parents[2]
 FRONT = ROOT / 'Frontend/web-app3/escala'
@@ -74,6 +76,7 @@ class Lab:
         self.folder = folder
         self.name = 'replicas173-' + secrets.token_hex(6)
         self.containers = {}
+        self.production = render(str(ROOT / 'docker-compose.prod.yml'))['services']
         self.frontends = []
         self.password = secrets.token_hex(32)
         self.shared = secrets.token_hex(32)
@@ -115,19 +118,29 @@ class Lab:
         self.psql = ['docker', 'exec', '-i', self.containers['pg'], 'psql', '-XqAt',
                      '-v', 'ON_ERROR_STOP=1', '-U', 'lab', '-d', 'lab']
 
+    def transport_env(self, service):
+        env = self.production[service]['environment']
+        return {k: v for k, v in env.items() if k.startswith('REDIS_')}
+
     def spring(self, role):
         env = dict(DB_HOST='pg', DB_PORT='5432', DB_NAME='lab', DB_USER='lab', DB_PASS=self.db,
-                   REDIS_TLS='true', REDIS_USERNAME='spring', REDIS_HOST='redis', REDIS_PORT='6379', REDIS_PASSWORD=self.password,
                    INTERNAL_BFF_SHARED_SECRET=self.shared, JWT_SECRET=self.jwt,
                    APPLICATION_SEED_ENABLED='false', STRAPI_BASE_URL='http://127.0.0.1:1',
                    SPRING_PROFILES_ACTIVE='homolog', SCHEDULE_CYCLE_LOCK_TTL='PT4S',
                    PUBLIC_CONTACT_RATE_LIMIT='6')
+        env.update(self.transport_env('backend'))
+        env.update(REDIS_HOST='redis', REDIS_PASSWORD=self.password)
+        if role == 'production':
+            env['SPRING_PROFILES_ACTIVE'] = 'production'
         port = self.run(role, 'maven:3.9-eclipse-temurin-25', env,
                         ['--user', f'{os.getuid()}:{os.getgid()}', '-v', f'{self.jar}:/app.jar:ro',
                          '-v', f'{self.folder}/trust.p12:/trust.p12:ro'],
                         ['java', '-Xmx384m', '-Djavax.net.ssl.trustStore=/trust.p12',
                          '-Djavax.net.ssl.trustStorePassword=changeit', '-jar', '/app.jar'], 8080)
         eventually(lambda: request(port, '/actuator/health/readiness')[0] == 200, role)
+        if role == 'production':
+            check(request(port, '/v3/api-docs')[0] != 200, 'private OpenAPI')
+            return port
         check(request(port, '/swagger-ui/index.html')[0] == 200, 'Swagger')
         check(request(port, '/v3/api-docs')[0] == 200, 'OpenAPI')
         return port
@@ -143,6 +156,9 @@ class Lab:
                    INTERNAL_BFF_SHARED_SECRET=self.shared, STRAPI_API_URL='http://127.0.0.1:1',
                    NODE_EXTRA_CA_CERTS=str(self.folder / 'trusted.crt'),
                    REDIS_URL=f'rediss://bff:{self.bff}@127.0.0.1:{redis_port}')
+        if self.frontends:
+            env.update(self.transport_env('frontend'))
+            env.update(REDIS_HOST='127.0.0.1', REDIS_PORT=str(redis_port), REDIS_PASSWORD=self.bff)
         proc = sp.Popen(['node', 'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1',
                          '-p', str(port)], cwd=FRONT, env=env, start_new_session=True,
                         stdout=sp.DEVNULL, stderr=sp.DEVNULL)
@@ -269,6 +285,20 @@ def transport(lab, backend):
     backend = lab.spring('renewed')
     verify(lab.frontend(backend), 200)
     print('PASS ACL isolation, revoked credentials, 503 and renewed credentials')
+    docker('stop', '-t', '2', lab.containers['renewed'])
+    production = lab.spring('production')
+    live_front = lab.frontend(production)
+    # No reCAPTCHA token. Production must reject the contact after counting it.
+    if time.time() % 900 > 890:
+        time.sleep(11)
+    body['subject'] = 'production-check'
+    results = [request(live_front, '/api/bff/contact', body)[0] for _ in range(7)]
+    check(results == [400] * 6 + [429], f'production contact statuses {results}')
+    for namespace in ('bff', 'public'):
+        keys = lab.redis('--scan', '--pattern', 'escala:' + namespace + ':*').splitlines()
+        check(any(lab.redis('GET', key) == '7' and int(lab.redis('TTL', key)) > 0
+                  for key in keys), 'production counter ' + namespace)
+    print('PASS production TLS counters, TTL, tokenless contacts rejected and HTTP 429')
 
 
 def exercise(lab):

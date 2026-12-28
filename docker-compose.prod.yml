@@ -25,21 +25,6 @@ services:
       start_period: 10s
     networks: [escala-production]
 
-  redis:
-    image: redis:7.4-alpine
-    restart: always
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
-    volumes:
-      - escala_prod_redis_data:/data
-    networks: [escala-production]
-
   backend:
     image: escala-backend:production
     build:
@@ -53,9 +38,12 @@ services:
       DB_NAME: ${ESCALA_DB_NAME:-escala_core}
       DB_USER: ${ESCALA_DB_USER:-escala_api_user}
       DB_PASS: ${ESCALA_DB_PASSWORD:?ESCALA_DB_PASSWORD is required}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      REDIS_HOST: ${REDIS_HOST:?Private Redis primary DNS is required}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_TLS: "true"
+      REDIS_ALLOW_MEMORY_FALLBACK: "false"
+      REDIS_USERNAME: spring
+      REDIS_PASSWORD: ${REDIS_SPRING_PASSWORD:?Redis ACL password is required}
       JWT_SECRET: ${BACKEND_JWT_SECRET:?BACKEND_JWT_SECRET is required}
       INTERNAL_BFF_SHARED_SECRET: ${INTERNAL_BFF_SHARED_SECRET:?INTERNAL_BFF_SHARED_SECRET is required}
       STRAPI_BASE_URL: http://strapi:1337
@@ -64,8 +52,6 @@ services:
       OPENAPI_INCLUDE_ADMIN: "false"
     depends_on:
       postgres:
-        condition: service_healthy
-      redis:
         condition: service_healthy
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
@@ -133,13 +119,17 @@ services:
       NEXT_INTERNAL_STRAPI_URL: http://strapi:1337
       NEXT_PUBLIC_STRAPI_PUBLIC_URL: ${STRAPI_PUBLIC_URL:?STRAPI_PUBLIC_URL is required}
       INTERNAL_BFF_SHARED_SECRET: ${INTERNAL_BFF_SHARED_SECRET:?INTERNAL_BFF_SHARED_SECRET is required}
-      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
+      REDIS_URL: ""
+      REDIS_HOST: ${REDIS_HOST:?Private Redis primary DNS is required}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_TLS: "true"
+      REDIS_ALLOW_MEMORY_FALLBACK: "false"
+      REDIS_USERNAME: bff
+      REDIS_PASSWORD: ${REDIS_BFF_PASSWORD:?Redis ACL password is required}
     depends_on:
       backend:
         condition: service_healthy
       strapi:
-        condition: service_healthy
-      redis:
         condition: service_healthy
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
@@ -153,7 +143,6 @@ services:
 
 volumes:
   escala_prod_pg_data:
-  escala_prod_redis_data:
   escala_prod_uploads:
 
 networks:
