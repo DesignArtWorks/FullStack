@@ -32,11 +32,31 @@ services:
     image: redis:7.4-alpine
     container_name: escala-redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "no", "--save", ""]
+    secrets: [redis_password]
+    tmpfs:
+      - /run/redis-auth:mode=0700
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        password=$$(cat /run/secrets/redis_password)
+        case "$$password" in
+          ''|*[!a-fA-F0-9]*) exit 1 ;;
+        esac
+        test "$${#password}" -eq 64
+        digest=$$(printf %s "$$password" | sha256sum)
+        printf 'user default on #%s ~* &* +@all\n' "$${digest%% *}" > /run/redis-auth/users.acl
+        chown redis:redis /run/redis-auth /run/redis-auth/users.acl
+        exec /usr/local/bin/docker-entrypoint.sh redis-server --aclfile /run/redis-auth/users.acl --appendonly no --save ""
     ports:
-      - "${REDIS_PUBLIC_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PUBLIC_PORT:-6379}:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test:
+        - CMD-SHELL
+        - |
+          redis-cli ping | grep -q '^NOAUTH' &&
+          REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli ping | grep -qx PONG
       interval: 10s
       timeout: 5s
       retries: 10
@@ -62,7 +82,7 @@ services:
       DB_PASS: ${ESCALA_DB_PASSWORD:?Defina ESCALA_DB_PASSWORD no .env da raiz}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Defina REDIS_PASSWORD com 64 caracteres hexadecimais}
       JWT_SECRET: ${BACKEND_JWT_SECRET:?Defina BACKEND_JWT_SECRET no .env da raiz}
       INTERNAL_BFF_SHARED_SECRET: ${INTERNAL_BFF_SHARED_SECRET:?Defina INTERNAL_BFF_SHARED_SECRET no .env da raiz}
       STRAPI_BASE_URL: http://strapi:1337
@@ -151,7 +171,10 @@ services:
       NEXT_PUBLIC_COMPANY_SLUG: ${NEXT_PUBLIC_COMPANY_SLUG:-escala-demo}
       NEXT_PUBLIC_RECAPTCHA_ENABLED: ${NEXT_PUBLIC_RECAPTCHA_ENABLED:-false}
       INTERNAL_BFF_SHARED_SECRET: ${INTERNAL_BFF_SHARED_SECRET:?Defina INTERNAL_BFF_SHARED_SECRET no .env da raiz}
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: ""
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Defina REDIS_PASSWORD com 64 caracteres hexadecimais}
       WATCHPACK_POLLING: "true"
       CHOKIDAR_USEPOLLING: "1"
     depends_on:
@@ -174,6 +197,10 @@ services:
       retries: 12
       start_period: 45s
     networks: [escala-network]
+
+secrets:
+  redis_password:
+    environment: REDIS_PASSWORD
 
 volumes:
   escala_pg_data:

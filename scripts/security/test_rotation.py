@@ -50,6 +50,17 @@ class RotationTest(unittest.TestCase):
         self.save()
         self.assertEqual(self.run_check(0)["pending"], 0)
 
+    def test_configured_only_for_first_redis_setup(self):
+        self.items["redis.password"] = "CONFIGURED:#143"
+        self.save()
+        self.assertEqual(self.run_check(3)["pending"], len(self.items) - 1)
+        for key in self.items.keys() - {"redis.password"}:
+            with self.subTest(key=key):
+                self.items[key] = "CONFIGURED:#143"
+                self.save()
+                self.run_check(2)
+                self.items[key] = "PENDING"
+
     def test_partial_rotation(self):
         self.items["redis.password"] = "ROTATED:#123"
         self.save()
@@ -61,7 +72,7 @@ class RotationTest(unittest.TestCase):
         self.run_check(2)
 
     def test_invalid_evidence_and_types(self):
-        for value in (None, True, [], {}, "ROTATED", "REVOKED:#0", "ROTATED:#1\n",
+        for value in (None, True, [], {}, "CONFIGURED", "CONFIGURED:#0", "CONFIGURED:#01", "ROTATED", "REVOKED:#0", "ROTATED:#1\n",
                       "ROTATED:#12 SYNTHETIC_MARKER", "REVOKED:#１２"):
             with self.subTest(value=value):
                 self.items["redis.password"] = value
