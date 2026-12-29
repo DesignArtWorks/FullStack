@@ -61,6 +61,18 @@ class RotationTest(unittest.TestCase):
                 self.run_check(2)
                 self.items[key] = "PENDING"
 
+    def test_first_postgres_runtime_configuration_requires_issue_181(self):
+        self.items["postgres.runtime"] = "CONFIGURED:#181"
+        self.save()
+        self.assertEqual(self.run_check(3)["pending"], len(self.items) - 1)
+        self.items["postgres.runtime"] = "CONFIGURED:#143"
+        self.save()
+        self.run_check(2)
+        self.items["postgres.runtime"] = "PENDING"
+        self.items["postgres.backend"] = "CONFIGURED:#181"
+        self.save()
+        self.run_check(2)
+
     def test_partial_rotation(self):
         self.items["redis.password"] = "ROTATED:#123"
         self.save()
