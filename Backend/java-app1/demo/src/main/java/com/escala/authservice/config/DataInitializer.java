@@ -8,6 +8,7 @@ import com.escala.authservice.repository.CompanyRepository;
 import com.escala.authservice.repository.EmployeeRepository;
 import com.escala.authservice.repository.RoleRepository;
 import com.escala.authservice.repository.UserRepository;
+import com.escala.authservice.security.TenantAccessScope;
 import com.escala.authservice.service.CompanyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
@@ -67,7 +68,12 @@ public class DataInitializer {
 
     @Bean
     CommandLineRunner seedDevelopmentData(TransactionTemplate transaction, Environment environment) {
-        return args -> transaction.executeWithoutResult(status -> seed(environment));
+        return args -> {
+            // Scope must precede transaction creation and connection checkout.
+            try (var ignored = TenantAccessScope.openSystemAccess()) {
+                transaction.executeWithoutResult(status -> seed(environment));
+            }
+        };
     }
 
     private void seed(Environment environment) {

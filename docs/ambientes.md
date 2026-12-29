@@ -55,7 +55,8 @@ Isso foi introduzido porque o frontend estava tentando chamar o backend e o Stra
 - `application.yml` nao deve mais conter fallback versionado para `JWT_SECRET`, `STRAPI_BASE_URL`, banco ou Redis
 - credenciais JWT e integracoes externas ficam fora da imagem
 - o backend expoe `GET /actuator/health` para readiness local
-- `SPRING_PROFILES_ACTIVE=development` e o profile que preserva `ddl-auto=update`; fora dele a regra padrao e `validate` + Flyway
+- `DB_USER` e o usuario de execucao, sujeito a RLS; `DB_MIGRATION_USER` e o dono das tabelas e serve somente ao Flyway. Atualizacao de banco local existente: [ADR-010](adr-010-rls-isolamento-tenant.md)
+- todos os profiles usam `ddl-auto=validate` + Flyway
 
 ### Redis
 
@@ -146,10 +147,16 @@ O administrador global do Escala usa o papel `SYSTEM_ADMIN`. Seu provisionamento
 
 Fora do desenvolvimento exclusivo, `DEMO_ACCOUNT_PRESENT` bloqueia a inicialização se o tenant reservado contiver uma das contas conhecidas. Isole a base, preserve backup e investigue antes de qualquer saneamento. Não altere o perfil para contornar a proteção. O bloqueio não identifica contas renomeadas. Nunca copie bases locais para homologação ou produção.
 
-Em banco vazio com usuário técnico sem permissão de criar extensões, prepare `pgcrypto` antes de iniciar o Flyway. A migração V2026070101 já exige a extensão. O ensaio descartável usa um operador separado para essa preparação e concede ao usuário de migração apenas uso e criação no schema público, sem superusuário.
+Em banco vazio com usuário técnico sem permissão de criar extensões, prepare `pgcrypto` antes de iniciar o Flyway. A migração V2026070101 já exige a extensão. No ensaio descartável, o Flyway usa o dono da base de teste. O Spring executa consultas com outro papel, sem privilégios de proprietário e sujeito a RLS.
 
 ### Atualização da #188 sobre a #199
 
 A partir da reconciliação do PR #201, bases de develop com V2026122850 e V2026122851 recebem V2026122852 normalmente. A migração atualiza a função usada pelo gatilho adiado da #199. A cobertura é avaliada no commit por empresa, setor, dia e janela ativa. Um turno de outro horário não supre o mínimo da janela de origem.
 
 A versão experimental V2026122801 do Draft foi retirada antes da integração. Para repetir o ensaio, use uma nova base descartável. Se essa versão aparecer no histórico de uma base com dados a preservar, interrompa a atualização e planeje uma migração assistida em cópia isolada. Não apague dados nem use repair para ocultar a divergência.
+
+### Isolamento e dados de demonstração (#181)
+
+A versão V2026122852 de develop pertence à #188. O PR #203 passa a aplicar V2026122854 para os vínculos por empresa e V2026122855 para as políticas. Se a base já recebeu uma versão experimental do #203 com números anteriores, interrompa a atualização e preserve o histórico. Valide uma restauração em cópia isolada antes de prosseguir. Não use repair para ocultar diferenças de checksum.
+
+Siga a [ADR-010](adr-010-rls-isolamento-tenant.md) para separar o dono das tabelas do usuário de execução. O guard da #188 verifica apenas a existência das contas reservadas, mesmo sem login na inicialização. O seed local abre o escopo antes da transação. Ambos encerram esse acesso ao terminar, inclusive em erro. O usuário de execução permanece sujeito a RLS.

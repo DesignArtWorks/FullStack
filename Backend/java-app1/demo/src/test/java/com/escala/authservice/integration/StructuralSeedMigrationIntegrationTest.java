@@ -9,6 +9,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,7 +24,8 @@ class StructuralSeedMigrationIntegrationTest {
     void upgradePreservesExistingDataAndEnforcesCapacityWithoutDemoUsers() {
         var source = new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).target("2026102905").load().migrate();
+        Flyway.configure().dataSource(source)
+                .placeholders(Map.of("runtime_role", POSTGRES.getUsername())).target("2026102905").load().migrate();
         var db = new JdbcTemplate(source);
         UUID role = UUID.randomUUID();
         UUID company = UUID.randomUUID();
@@ -47,9 +49,11 @@ class StructuralSeedMigrationIntegrationTest {
                 """, company, sector);
 
         // Reproduce the develop migration order, including the deferred trigger from #199.
-        Flyway.configure().dataSource(source).target("2026122851").load().migrate();
+        Flyway.configure().dataSource(source)
+                .placeholders(Map.of("runtime_role", POSTGRES.getUsername())).target("2026122851").load().migrate();
         assertThat(db.queryForObject("select count(*) from roles", Integer.class)).isOne();
-        Flyway flyway = Flyway.configure().dataSource(source).target("2026122852").load();
+        Flyway flyway = Flyway.configure().dataSource(source)
+                .placeholders(Map.of("runtime_role", POSTGRES.getUsername())).target("2026122852").load();
         assertThat(flyway.migrate().migrationsExecuted).isOne();
         assertThat(db.queryForObject("""
                 select count(*) from pg_trigger
@@ -57,6 +61,11 @@ class StructuralSeedMigrationIntegrationTest {
                   and tgdeferrable and tginitdeferred
                 """, Integer.class)).isOne();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
+        Flyway upgrade = Flyway.configure().dataSource(source)
+                .placeholders(Map.of("runtime_role", POSTGRES.getUsername())).load();
+        upgrade.migrate();
+        assertThat(upgrade.migrate().migrationsExecuted).isZero();
+        assertThat(db.queryForObject("select company_id from work_shifts", UUID.class)).isEqualTo(company);
         assertThat(db.queryForObject("select id from roles where name='ADMIN'", UUID.class)).isEqualTo(role);
         assertThat(db.queryForObject("select count(*) from roles", Integer.class)).isEqualTo(10);
         assertThat(db.queryForObject("select id from companies", UUID.class)).isEqualTo(company);

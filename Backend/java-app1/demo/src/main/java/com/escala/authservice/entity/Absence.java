@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
+@org.hibernate.annotations.Filter(name = "tenantFilter", condition = "company_id = :tenantId")
 @Table(name = "absences")
 @Data
 @Builder
@@ -22,6 +23,11 @@ public class Absence {
     @GeneratedValue
     private UUID id;
 
+    /** Empresa gravada na criacao; nao acompanha mudancas posteriores. */
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "company_id", nullable = false, updatable = false)
+    private Company company;
+
     @ManyToOne(optional = false)
     private Employee employee;
 
@@ -29,4 +35,11 @@ public class Absence {
     private LocalDate absenceDate;
 
     private String reason;
+
+    @PrePersist
+    void deriveCompany() {
+        if (company == null && employee != null) {
+            company = employee.getCompany();
+        }
+    }
 }

@@ -11,6 +11,8 @@ services:
       ESCALA_DB_NAME: ${ESCALA_DB_NAME:-escala_core}
       ESCALA_DB_USER: ${ESCALA_DB_USER:-escala_api_user}
       ESCALA_DB_PASSWORD: ${ESCALA_DB_PASSWORD:?ESCALA_DB_PASSWORD is required}
+      ESCALA_DB_APP_USER: ${ESCALA_DB_APP_USER:-escala_app_runtime}
+      ESCALA_DB_APP_PASSWORD: ${ESCALA_DB_APP_PASSWORD:?ESCALA_DB_APP_PASSWORD is required}
       STRAPI_DB_NAME: ${STRAPI_DB_NAME:-strapi_cms}
       STRAPI_DB_USER: ${STRAPI_DB_USER:-strapi_user}
       STRAPI_DB_PASSWORD: ${STRAPI_DB_PASSWORD:?STRAPI_DB_PASSWORD is required}
@@ -37,8 +39,11 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${ESCALA_DB_NAME:-escala_core}
-      DB_USER: ${ESCALA_DB_USER:-escala_api_user}
-      DB_PASS: ${ESCALA_DB_PASSWORD:?ESCALA_DB_PASSWORD is required}
+      # Execucao sujeita a RLS; o dono das tabelas serve somente ao Flyway.
+      DB_USER: ${ESCALA_DB_APP_USER:-escala_app_runtime}
+      DB_PASS: ${ESCALA_DB_APP_PASSWORD:?ESCALA_DB_APP_PASSWORD is required}
+      DB_MIGRATION_USER: ${ESCALA_DB_USER:-escala_api_user}
+      DB_MIGRATION_PASS: ${ESCALA_DB_PASSWORD:?ESCALA_DB_PASSWORD is required}
       REDIS_HOST: ${REDIS_HOST:?Private Redis primary DNS is required}
       REDIS_PORT: ${REDIS_PORT:-6379}
       REDIS_TLS: "true"

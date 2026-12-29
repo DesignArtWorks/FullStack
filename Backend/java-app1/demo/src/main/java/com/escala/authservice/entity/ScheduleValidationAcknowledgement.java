@@ -11,6 +11,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
+@org.hibernate.annotations.Filter(name = "tenantFilter", condition = "company_id = :tenantId")
 @Table(
         name = "schedule_validation_acknowledgements",
         uniqueConstraints = {
@@ -38,6 +39,11 @@ public class ScheduleValidationAcknowledgement {
     @Builder.Default
     private UUID publicId = UUID.randomUUID();
 
+    /** Empresa gravada na criacao; nao acompanha mudancas posteriores. */
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "company_id", nullable = false, updatable = false)
+    private Company company;
+
     @ManyToOne(optional = false)
     private ScheduleCycle cycle;
 
@@ -63,6 +69,9 @@ public class ScheduleValidationAcknowledgement {
 
     @PrePersist
     void prePersist() {
+        if (company == null && cycle != null) {
+            company = cycle.getCompany();
+        }
         if (publicId == null) {
             publicId = UUID.randomUUID();
         }

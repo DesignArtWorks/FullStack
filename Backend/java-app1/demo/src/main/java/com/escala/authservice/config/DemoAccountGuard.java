@@ -1,5 +1,6 @@
 package com.escala.authservice.config;
 
+import com.escala.authservice.security.TenantAccessScope;
 import com.escala.authservice.service.CompanyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -18,6 +19,13 @@ class DemoAccountGuard implements SmartInitializingSingleton {
         if (DataInitializer.developmentOnly(environment)) {
             return;
         }
+        // Startup has no principal. Without explicit scope RLS hides the reserved accounts.
+        try (var ignored = TenantAccessScope.openSystemAccess()) {
+            checkReservedAccounts();
+        }
+    }
+
+    private void checkReservedAccounts() {
         // Check only the reserved tenant and identities, without reading password hashes.
         for (var account : DataInitializer.ACCOUNTS) {
             Boolean found = jdbc.queryForObject("""

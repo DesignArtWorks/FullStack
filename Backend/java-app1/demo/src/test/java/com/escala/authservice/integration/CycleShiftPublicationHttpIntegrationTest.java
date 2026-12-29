@@ -64,7 +64,7 @@ class CycleShiftPublicationHttpIntegrationTest extends AbstractHttpIntegrationTe
 
     @BeforeEach
     void seed() {
-        jdbcTemplate.execute("TRUNCATE TABLE audit_logs, operational_capacities RESTART IDENTITY CASCADE");
+        ownerJdbc().execute("TRUNCATE TABLE audit_logs, operational_capacities RESTART IDENTITY CASCADE");
         company = persistTenantFixture("empresa-a").company();
         ana = person(company, "ana");
         bia = person(company, "bia");

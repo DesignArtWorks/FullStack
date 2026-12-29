@@ -14,6 +14,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,7 +35,8 @@ class CapacityTriggerIntegrationTest {
     void prepare() {
         var source = new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).load().migrate();
+        Flyway.configure().dataSource(source)
+                .placeholders(Map.of("runtime_role", POSTGRES.getUsername())).load().migrate();
         db = new JdbcTemplate(source);
         transaction = new TransactionTemplate(new JdbcTransactionManager(source));
         db.update("insert into companies (id,active,name,slug) values (?,true,'Fixture',?)",
@@ -53,9 +55,9 @@ class CapacityTriggerIntegrationTest {
 
     private void schedule(UUID id, String status) {
         db.update("""
-                insert into work_shifts (id,employee_id,shift_date,start_time,end_time,version,status,work_mode)
-                values (?,?,'2026-12-28','08:00','17:00',0,?,'PRESENCIAL')
-                """, id, employee(sector), status);
+                insert into work_shifts (id,employee_id,company_id,shift_date,start_time,end_time,version,status,work_mode)
+                values (?,?,?,'2026-12-28','08:00','17:00',0,?,'PRESENCIAL')
+                """, id, employee(sector), company, status);
     }
 
     private void rule(boolean active, int minimum) {

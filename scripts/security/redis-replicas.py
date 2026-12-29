@@ -82,6 +82,7 @@ class Lab:
         # Both clients need the same ephemeral BFF credential. JWT stays on Spring.
         self.shared_env = {'INTERNAL_BFF_SHARED_SECRET': secrets.token_hex(32)}
         self.db = secrets.token_hex(32)
+        self.runtime_db = secrets.token_hex(32)
         self.jwt = base64.b64encode(os.urandom(64)).decode()
         self.jar, = (ROOT / 'Backend/java-app1/demo/target').glob('*.jar')
         if backend_only:
@@ -109,9 +110,14 @@ class Lab:
         return int(published)
 
     def start(self):
+        # The backend refuses an owner or superuser as its runtime identity (#181).
+        role = self.folder / 'runtime-role.sql'
+        role.write_text(f"create role lab_runtime login password '{self.runtime_db}';\n")
+        role.chmod(0o644)
         self.run('pg', 'postgres:17',
                  dict(POSTGRES_USER='lab', POSTGRES_PASSWORD=self.db, POSTGRES_DB='lab'),
-                 ['--tmpfs', '/var/lib/postgresql/data:rw,size=512m'])
+                 ['--tmpfs', '/var/lib/postgresql/data:rw,size=512m',
+                  '-v', f'{role}:/docker-entrypoint-initdb.d/runtime-role.sql:ro'])
         tls.prepare(self.folder)
         self.bff = secrets.token_hex(32)
         tls.credentials(self.folder, self.password, self.bff)
@@ -126,7 +132,9 @@ class Lab:
         return {k: v for k, v in env.items() if k.startswith('REDIS_')}
 
     def spring(self, role):
-        env = dict(DB_HOST='pg', DB_PORT='5432', DB_NAME='lab', DB_USER='lab', DB_PASS=self.db,
+        env = dict(DB_HOST='pg', DB_PORT='5432', DB_NAME='lab',
+                   DB_USER='lab_runtime', DB_PASS=self.runtime_db,
+                   DB_MIGRATION_USER='lab', DB_MIGRATION_PASS=self.db,
                    **self.shared_env, JWT_SECRET=self.jwt,
                    APPLICATION_SEED_ENABLED='false', STRAPI_BASE_URL='http://127.0.0.1:1',
                    SPRING_PROFILES_ACTIVE='homolog', SCHEDULE_CYCLE_LOCK_TTL='PT4S',

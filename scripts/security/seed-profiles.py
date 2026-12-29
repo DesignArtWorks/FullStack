@@ -15,7 +15,8 @@ request = fixtures['request']
 
 
 def boot(lab, profile, opt_in, blocked=False):
-    env = dict(DB_HOST='pg', DB_PORT='5432', DB_NAME='lab', DB_USER='seed_runtime', DB_PASS=lab.runtime,
+    env = dict(DB_HOST='pg', DB_PORT='5432', DB_NAME='lab', DB_USER='lab_runtime', DB_PASS=lab.runtime_db,
+               DB_MIGRATION_USER='lab', DB_MIGRATION_PASS=lab.db,
                **lab.shared_env, JWT_SECRET=lab.jwt, STRAPI_BASE_URL='http://127.0.0.1:1')
     env.update(lab.transport_env('backend'))
     env.update(REDIS_HOST='redis', REDIS_PASSWORD=lab.password)
@@ -62,11 +63,6 @@ def exercise(lab):
     eventually(lambda: subprocess.run(
         ['docker', 'exec', lab.containers['pg'], 'pg_isready', '-h', '127.0.0.1', '-U', 'lab'],
         capture_output=True, timeout=5).returncode == 0, 'postgres')
-    lab.runtime = secrets.token_hex(32)
-    lab.sql(f"""create role seed_runtime login nosuperuser nocreatedb nocreaterole password '{lab.runtime}';
-                create extension if not exists pgcrypto;
-                grant create,usage on schema public to seed_runtime;""")
-
     for profile, enabled in [('production', None), ('production', 'true'), ('homolog', 'true'),
                              (None, 'true'), ('development,production', 'true'), ('development', None)]:
         boot(lab, profile, enabled)
@@ -89,6 +85,9 @@ def exercise(lab):
     check(lab.sql(snapshot) == original, 'existing administrator')
     boot(lab, 'development', 'true')
     check(counts(lab) == '2|7|1|7|11|1', 'local opt-in')
+    check(lab.sql("""set role lab_runtime;
+        select row_security_active('users'), row_security_active('companies'), count(*) from users;""")
+          == 't|t|0', 'runtime must not see users outside tenant scope')
     seeded = lab.sql(snapshot)
     check(original in seeded, 'preserve administrator')
     check(lab.sql("""select c.slug from users u join companies c on c.id=u.company_id
