@@ -69,7 +69,7 @@ class CyclePublicationPlannerTest {
     @DisplayName("turno com presenca ou falta registrada nao e substituido")
     void keepsShiftWithAttendance() {
         CurrentShift worked = new CurrentShift(UUID.randomUUID(), ana, TODAY.plusDays(1), LocalTime.of(8, 0),
-                LocalTime.of(17, 0), ShiftStatus.ABSENT, PadraoEscala.COMUM, null);
+                LocalTime.of(17, 0), ShiftStatus.ABSENT, PadraoEscala.COMUM, null, 0);
 
         PublicationPlan plan = plan(Set.of(ana), List.of(work(ana, TODAY.plusDays(1))), List.of(worked), List.of());
 
@@ -191,6 +191,6 @@ class CyclePublicationPlannerTest {
 
     private static CurrentShift shift(UUID employee, LocalDate date, int startHour, ShiftStatus status, UUID cycle) {
         return new CurrentShift(UUID.randomUUID(), employee, date, LocalTime.of(startHour, 0), LocalTime.of(18, 0),
-                status, PadraoEscala.COMUM, cycle);
+                status, PadraoEscala.COMUM, cycle, 0);
     }
 }

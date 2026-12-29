@@ -1,10 +1,12 @@
 import {
+  adaptAtividadePublicada,
   adaptAtualizarEscalaPayloadToDto,
   adaptCriarEscalaPayloadToDto,
   adaptEscalaDtoToEscala,
   adaptUsuarioEscalaDtoToUsuarioEscala,
 } from '@/core/adapters/escala.adapter';
 import {
+  AtividadePublicada,
   AtualizarEscalaPayload,
   CriarEscalaPayload,
   Escala,
@@ -38,6 +40,11 @@ function compactParams(params?: Record<string, unknown>) {
 export async function getMinhasEscalas(params?: EscalaFilters, options?: ServiceOptions): Promise<Escala[]> {
   const json = await httpGet<unknown[]>(`${BASE}/me`, compactParams(params), options);
   return Array.isArray(json) ? json.map((item) => adaptEscalaDtoToEscala(item as Record<string, any>)) : [];
+}
+
+export async function getMinhasAtividades(params?: EscalaFilters, options?: ServiceOptions): Promise<AtividadePublicada[]> {
+  const json = await httpGet<unknown[]>(`${BASE}/me/atividades`, compactParams(params), options);
+  return Array.isArray(json) ? json.map((item) => adaptAtividadePublicada(item as Record<string, any>)) : [];
 }
 
 export async function getEscalas(params?: EscalaFilters, options?: ServiceOptions): Promise<Escala[]> {

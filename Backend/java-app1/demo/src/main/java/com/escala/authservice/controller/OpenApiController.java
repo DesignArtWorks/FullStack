@@ -256,6 +256,7 @@ public class OpenApiController {
         paths.put("/api/v1/work-posts/{id}", pathDelete(delete("Organizacao", "Excluir posto de trabalho", "Remove o posto de trabalho informado.", pathParam("id", "ID do posto de trabalho."))));
 
         paths.put("/api/v1/escala/me", pathGet(get("Escala Operacional", "Minhas escalas", "Lista escalas do usuario autenticado em um periodo opcional.", queryParam("inicio", "Data inicial ISO yyyy-MM-dd."), queryParam("fim", "Data final ISO yyyy-MM-dd."))));
+        paths.put("/api/v1/escala/me/atividades", pathGet(get("Escala Operacional", "Minhas atividades publicadas", "Lista treinamentos e cursos publicados para o usuario autenticado, que nao geram turno. Nao mostra retificacao em edicao nem dados de colegas. Periodo de ate um ano.", queryParam("inicio", "Data inicial ISO yyyy-MM-dd."), queryParam("fim", "Data final ISO yyyy-MM-dd."))));
         paths.put("/api/v1/escala", path(
                 get("Escala Operacional", "Listar escalas administrativas", "Lista escalas com filtros administrativos por periodo, usuario, setor e projeto. Requer ADMIN.", queryParam("inicio", "Data inicial ISO yyyy-MM-dd."), queryParam("fim", "Data final ISO yyyy-MM-dd."), queryParam("usuarioId", "ID do usuario escalado."), queryParam("setorId", "ID do setor."), queryParam("projetoId", "ID do projeto.")),
                 post("Escala Operacional", "Criar escalas", "Cria uma ou mais escalas operacionais e registra o usuario responsavel. Requer ADMIN.", "EscalaRequest")
@@ -317,7 +318,9 @@ public class OpenApiController {
         paths.put("/api/v1/scheduling/cycles/{id}/validate", pathPost(post("Escala Inteligente", "Validar ciclo mensal de escala", "Calcula alertas de validacao do ciclo mensal, incluindo ciclo vazio, excesso de dias trabalhados consecutivos e trabalho planejado em fim de semana ou feriado.", null, pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/alerts", pathGet(get("Escala Inteligente", "Listar alertas do ciclo", "Lista os alertas calculados para o ciclo mensal usando as atribuicoes atuais.", pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/alerts/{alertId}/acknowledge", pathPost(post("Escala Inteligente", "Registrar ciencia de alerta", "Registra ou atualiza ciencia do usuario autenticado sobre um alerta calculado do ciclo mensal.", "AcknowledgeValidationAlertRequest", pathParam("id", "UUID publico do ciclo mensal."), pathParam("alertId", "UUID calculado do alerta."))));
-        paths.put("/api/v1/scheduling/cycles/{id}/publish", protectedPost(post("Escala Inteligente", "Publicar ciclo mensal de escala", "Publica o ciclo mensal quando nao houver alertas criticos pendentes de ciencia e grava a escala diaria de hoje em diante. Edicoes manuais sao substituidas e trocas ainda nao cumpridas sao canceladas. Responde 409 quando falta horario, uma regra de jornada e violada ou a pessoa ja esta em outro ciclo publicado no mesmo dia.", null, pathParam("id", "UUID publico do ciclo mensal."))));
+        paths.put("/api/v1/scheduling/cycles/{id}/publication-preview", pathGet(get("Escala Inteligente", "Consultar previa da publicacao", "Calcula, sem gravar, os turnos a criar e a cancelar, os ajustes manuais perdidos e as trocas a desfazer. Responde 409 com o motivo nos mesmos casos da publicacao, exceto lotacao do setor e capacidade minima, conferidas so ao publicar.", pathParam("id", "UUID publico do ciclo mensal."))));
+        paths.put("/api/v1/scheduling/cycles/{id}/undo-publication", protectedPost(post("Escala Inteligente", "Desfazer publicacao vigente", "Volta ao estado anterior a publicacao vigente, de hoje em diante. Turnos e trocas que ela cancelou sao devolvidos e o ciclo volta a rascunho ou, havendo versao anterior, a retificado. Responde 409 com os motivos quando algo mudou depois dela ou uma troca a devolver envolve um dia ja iniciado. Dias passados nao mudam e sao listados.", null, pathParam("id", "UUID publico do ciclo mensal."))));
+        paths.put("/api/v1/scheduling/cycles/{id}/publish", protectedPost(post("Escala Inteligente", "Publicar ciclo mensal de escala", "Publica um ciclo em rascunho, validacao ou retificacao quando nao houver alertas criticos pendentes de ciencia e grava a escala diaria de hoje em diante. Edicoes manuais sao substituidas e trocas ainda nao cumpridas sao canceladas. Responde 409 quando falta horario, uma regra de jornada e violada ou a pessoa ja esta em outro ciclo publicado no mesmo dia. Com previewReference, responde 409 com o codigo PUBLICATION_PREVIEW_STALE se algo mudou depois da previa.", "PublishCycleRequest", pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/rectify", protectedPost(post("Escala Inteligente", "Abrir retificacao do ciclo mensal", "Move um ciclo publicado para retificacao e incrementa a versao de negocio para permitir ajustes auditaveis antes do arquivamento.", null, pathParam("id", "UUID publico do ciclo mensal."))));
         paths.put("/api/v1/scheduling/cycles/{id}/archive", protectedPost(post("Escala Inteligente", "Arquivar ciclo mensal de escala", "Arquiva um ciclo mensal publicado ou retificado, preservando historico e liberando novo ciclo ativo para o mesmo periodo.", null, pathParam("id", "UUID publico do ciclo mensal."))));
 
@@ -503,7 +506,7 @@ public class OpenApiController {
         mediaType.put("schema", schema);
 
         Map<String, Object> requestBody = new LinkedHashMap<>();
-        requestBody.put("required", true);
+        requestBody.put("required", !"PublishCycleRequest".equals(requestName));
         requestBody.put("description", requestName);
         requestBody.put("content", Map.of("application/json", mediaType));
         return requestBody;
@@ -746,6 +749,9 @@ public class OpenApiController {
                 properties.put("unitId", uuidSchema());
                 properties.put("timezone", Map.of("type", "string", "example", "America/Sao_Paulo"));
                 break;
+            case "PublishCycleRequest":
+                properties.put("previewReference", Map.of("type", "string", "maxLength", 64, "description", "Campo reference da previa confirmada pelo gestor."));
+                break;
             case "CycleAssignmentsRequest":
                 properties.put("assignments", Map.of(
                         "type", "array",
@@ -855,6 +861,9 @@ public class OpenApiController {
         if (s.contains("feriado")) {
             return "HolidayResponse";
         }
+        if (s.equals("consultar previa da publicacao")) return "CyclePublicationPreviewResponse";
+        if (s.equals("desfazer publicacao vigente")) return "CyclePublicationUndoResponse";
+        if (s.equals("minhas atividades publicadas")) return "AtividadePublicadaResponse";
         if (s.contains("ciclo mensal")) {
             return "ScheduleCycleResponse";
         }
@@ -986,6 +995,41 @@ public class OpenApiController {
                 break;
             case "CheckInResponse":
                 properties.put("message", Map.of("type", "string", "example", "Ponto registrado com sucesso dentro da área permitida"));
+                break;
+            case "AtividadePublicadaResponse":
+                properties.put("date", Map.of("type", "string", "format", "date", "example", "2026-06-20"));
+                properties.put("legendCode", Map.of("type", "string", "example", "TR"));
+                properties.put("legendLabel", Map.of("type", "string", "example", "Treinamento"));
+                properties.put("workMode", Map.of("type", "string", "enum", List.of("PRESENCIAL", "REMOTO"), "example", "PRESENCIAL"));
+                break;
+            case "CyclePublicationPreviewResponse":
+                properties.put("reference", Map.of("type", "string", "nullable", true));
+                properties.put("updatesDailySchedule", Map.of("type", "boolean", "example", true));
+                properties.put("businessVersion", Map.of("type", "integer", "example", 2));
+                properties.put("effectiveFrom", Map.of("type", "string", "format", "date", "example", "2026-06-10"));
+                properties.put("createdShifts", Map.of("type", "integer", "example", 20));
+                properties.put("cancelledShifts", Map.of("type", "integer", "example", 18));
+                properties.put("lostEdits", Map.of("type", "integer", "example", 2));
+                properties.put("cancelledSwaps", Map.of("type", "integer", "example", 1));
+                properties.put("keptSwaps", Map.of("type", "integer", "example", 0));
+                properties.put("losses", Map.of("type", "array", "items", Map.of("type", "object", "properties", Map.of(
+                        "type", Map.of("type", "string", "enum", List.of("EDIT", "REMOVAL", "SWAP")),
+                        "employeeId", uuidSchema(),
+                        "employeeName", Map.of("type", "string", "example", "Ana Silva"),
+                        "date", Map.of("type", "string", "format", "date", "example", "2026-06-12")))));
+                properties.put("unlistedLosses", Map.of("type", "integer", "example", 0));
+                break;
+            case "CyclePublicationUndoResponse":
+                properties.put("cycle", Map.of("type", "object", "description", "Mesmo formato da consulta do ciclo."));
+                properties.put("undoneVersion", Map.of("type", "integer", "example", 2));
+                properties.put("cancelledShifts", Map.of("type", "integer", "example", 20));
+                properties.put("restoredShifts", Map.of("type", "integer", "example", 18));
+                properties.put("restoredSwaps", Map.of("type", "integer", "example", 1));
+                properties.put("unchangedDays", Map.of("type", "array", "items", Map.of("type", "object", "properties", Map.of(
+                        "employeeId", uuidSchema(),
+                        "employeeName", Map.of("type", "string", "example", "Ana Silva"),
+                        "date", Map.of("type", "string", "format", "date", "example", "2026-06-02")))));
+                properties.put("unlistedUnchangedDays", Map.of("type", "integer", "example", 0));
                 break;
             case "EscalaResponse":
                 properties.put("id", uuidSchema());

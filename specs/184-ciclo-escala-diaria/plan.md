@@ -10,7 +10,7 @@ Dossiê: [interview.md](interview.md). Gate: APPROVED no H1. Execução por fase
 | Parada humana | O que revisar | Estado |
 | --- | --- | --- |
 | H1, antes de alterar código | Esta spec, contratos, migration e respostas PROV-011 a PROV-015 | APPROVED; Wemerson, 2026-12-28 |
-| H2, após o MVP (US1) | Publicação demonstrada, diff e testes reais | PENDING; Wemerson |
+| H2, após o MVP (US1) | Publicação demonstrada, diff e testes reais | APPROVED; Wemerson, 2026-12-28 |
 | H3, decisão fora da spec | Lacuna encontrada durante a execução | Bloqueia o trecho afetado |
 
 ## Desenho técnico proposto
@@ -19,7 +19,7 @@ Dossiê: [interview.md](interview.md). Gate: APPROVED no H1. Execução por fase
 2. **Caso de uso.** Um serviço de domínio puro recebe ciclo, turnos atuais, trocas e data atual e devolve o que criar e cancelar. A persistência fica em adapter, seguindo o padrão de `core/scheduling`.
 3. **Transação.** Publicação, turnos, trocas, cópia e auditoria no mesmo commit do PostgreSQL. Cancelar antes de inserir, com flush entre os passos, para respeitar o índice único de turno ativo.
 4. **Concorrência.** Bloqueio por empresa e mês, compartilhado com a geração. Reaproveitar o `DistributedLockService` da #173, que já mantém o bloqueio até o fim da transação, hoje com chaves separadas para ciclo e geração. `@Version` e índice único são a garantia final; Redis não substitui o banco (CON-05).
-5. **Contrato.** Nova prévia `GET /api/v1/scheduling/cycles/{id}/publication-preview`. `POST .../publish` recebe a referência da prévia e devolve contagens; divergência retorna 409. Rota BFF e `OpenApiController` acompanham.
+5. **Contrato.** Nova prévia `GET /api/v1/scheduling/cycles/{id}/publication-preview`. `POST .../publish` recebe a referência da prévia em `previewReference` e devolve contagens; divergência retorna 409 com o código `PUBLICATION_PREVIEW_STALE`. O campo é opcional para não quebrar outros clientes; a tela sempre o envia. `POST .../undo-publication` desfaz a versão vigente. `GET /api/v1/escala/me/atividades` lista treinamentos e cursos do próprio colaborador. Rota BFF e `OpenApiController` acompanham.
 6. **Leitura.** As consultas do dia, do mês e do painel desconsideram turnos substituídos.
 
 Sem mensageria, dependência ou serviço AWS novos. Para 200 pessoas, são cerca de 6 mil linhas por mês, gravadas em lote.
@@ -40,9 +40,9 @@ Sem mensageria, dependência ou serviço AWS novos. Para 200 pessoas, são cerca
 | CON-02 | Decisão em domínio puro, com portas e adapters; dívida dos serviços atuais registrada | PASS no desenho |
 | CON-03 | Empresa vem do usuário autenticado; escopo por pessoa; testes com duas empresas | PASS: testes com duas empresas e gestor sem alcance |
 | CON-04 | Um turno ativo por pessoa e dia; capacidade e jornada validadas | PASS no MVP; exceções legais pendentes de revisão trabalhista |
-| CON-05 | Soft delete, versões, Flyway e auditoria | PASS no MVP; migration em revisão no H2 |
-| CON-06 | Contrato e OpenAPI descritos; aviso após commit | PASS para publicar; prévia na T014 |
-| CON-07 | Prévia, conflito, erro e sucesso na tela existente | PARTIAL: confirmação, erro e sucesso prontos; prévia e conflito na T014 |
+| CON-05 | Soft delete, versões, Flyway e auditoria | PASS; migrations aditivas `V2026122851` e `V2026122860` |
+| CON-06 | Contrato e OpenAPI descritos; aviso após commit | PASS: publicar, prévia, desfazer e atividades no `OpenApiController` |
+| CON-07 | Prévia, conflito, erro e sucesso na tela existente | PASS: prévia, conflito, erro e sucesso |
 | CON-08 | IDs ligados às tarefas | PASS documental |
 | CON-09 | PR para develop; branch definida pelo ambiente da sessão, fora do padrão `<tipo>/issue-<n>` | PENDING de aceite do desvio |
 
@@ -66,3 +66,12 @@ Desfazer uma publicação com defeito é uma operação auditada, em uma transa�
 2. **Dias passados.** Não mudam (RN-PLAN-184-02) e são listados para correção manual.
 3. **Turnos e trocas, só de hoje em diante.** Os turnos criados por ela são cancelados. Os turnos e trocas que ela cancelou voltam ao status anterior, guardado no cancelamento.
 4. **Ciclo.** Volta a rascunho na primeira publicação ou a retificado quando há versão anterior, que passa a ser a vigente. A cópia defeituosa fica no histórico, marcada como desfeita. O número da próxima versão é sempre maior que o de todas as cópias guardadas, inclusive as desfeitas.
+
+### Como foi implementado
+
+- **Mudança posterior.** O banco marca a última alteração de turnos, trocas e faltas (`changed_at`, por gatilho), e a publicação guarda o instante em que terminou de gravar (`applied_at`), no mesmo relógio. Alternativa descartada: comparar versões do JPA, que não cobre dias deixados vazios nem escrita fora da aplicação. Publicações anteriores à `V2026122860` não têm esse instante e não podem ser desfeitas.
+- **Dia já iniciado.** Hoje conta como dia passado quando algum turno envolvido já começou: não muda, é listado e o que aconteceu nele, como o ponto, não impede desfazer os demais dias.
+- **Estado anterior ainda válido.** Também é recusado quando há pessoa inativa com turno a devolver ou dia ocupado por outro ciclo publicado depois. A jornada só é revalidada se algum turno futuro fora do mês mudou depois da publicação; sem isso, a escala volta exatamente ao que era.
+- **Lotação.** O teto do setor não é reconferido ao desfazer. A capacidade mínima continua conferida pelo banco no fim da transação.
+- **Desligamento.** Desfazer funciona com `SCHEDULE_CYCLE_SHIFT_SYNC_ENABLED=false`, desde que a versão vigente tenha gravado a escala.
+- **Prévia.** Faz as mesmas recusas da publicação, exceto lotação do setor e capacidade mínima, conferidas só ao gravar.

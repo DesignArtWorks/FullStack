@@ -2,6 +2,7 @@ package com.escala.authservice.controller;
 
 import com.escala.authservice.observability.CorrelationIdFilter;
 import com.escala.authservice.scheduling.domain.exception.TrocaInvalidaException;
+import com.escala.authservice.service.PublicationPreviewStaleException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -81,6 +82,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler({MethodArgumentNotValidException.class, ConstraintViolationException.class})
     public ResponseEntity<ApiError> handleValidation(Exception ex, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dados informados sao invalidos.", ex, request, false);
+    }
+
+    @ExceptionHandler(PublicationPreviewStaleException.class)
+    public ResponseEntity<ApiError> handleStalePreview(PublicationPreviewStaleException ex, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, "PUBLICATION_PREVIEW_STALE", safeMessage(ex), ex, request, false);
     }
 
     @ExceptionHandler(IllegalStateException.class)

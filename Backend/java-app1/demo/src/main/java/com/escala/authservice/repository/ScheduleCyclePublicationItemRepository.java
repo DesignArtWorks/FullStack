@@ -38,4 +38,18 @@ public interface ScheduleCyclePublicationItemRepository extends JpaRepository<Sc
             @Param("employeeIds") Collection<UUID> employeeIds,
             @Param("from") LocalDate from,
             @Param("status") CyclePublicationStatus status);
+
+    List<ScheduleCyclePublicationItem> findByCompanyIdAndPublicationIdIn(UUID companyId, Collection<UUID> publicationIds);
+
+    @Query("""
+            select item
+            from ScheduleCyclePublicationItem item
+            where item.company.id = :companyId
+              and item.employee.id = :employeeId
+              and item.publication.id in :publicationIds
+            """)
+    List<ScheduleCyclePublicationItem> findOfEmployee(
+            @Param("companyId") UUID companyId,
+            @Param("employeeId") UUID employeeId,
+            @Param("publicationIds") Collection<UUID> publicationIds);
 }

@@ -103,6 +103,33 @@ export interface CyclePublication {
   keptSwaps: number;
 }
 
+export type CyclePublicationLossType = 'EDIT' | 'REMOVAL' | 'SWAP';
+
+/** O que a publicacao faria agora. `reference` volta na publicacao para detectar mudancas. */
+export interface CyclePublicationPreview {
+  reference: string | null;
+  updatesDailySchedule: boolean;
+  businessVersion: number;
+  effectiveFrom: string;
+  createdShifts: number;
+  cancelledShifts: number;
+  lostEdits: number;
+  cancelledSwaps: number;
+  keptSwaps: number;
+  losses: Array<{ type: CyclePublicationLossType; employeeId: string; employeeName: string; date: string }>;
+  unlistedLosses: number;
+}
+
+export interface CyclePublicationUndo {
+  cycle: ScheduleCycle;
+  undoneVersion: number;
+  cancelledShifts: number;
+  restoredShifts: number;
+  restoredSwaps: number;
+  unchangedDays: Array<{ employeeId: string; employeeName: string; date: string }>;
+  unlistedUnchangedDays: number;
+}
+
 export interface CreateScheduleCycleInput {
   year: number;
   month: number;

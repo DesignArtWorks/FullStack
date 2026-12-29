@@ -2,14 +2,17 @@ package com.escala.authservice.core.scheduling.port.out;
 
 import com.escala.authservice.core.scheduling.domain.publication.CurrentShift;
 import com.escala.authservice.core.scheduling.domain.publication.CurrentSwap;
+import com.escala.authservice.core.scheduling.domain.publication.LaterChange;
 import com.escala.authservice.core.scheduling.domain.publication.PersonDay;
 import com.escala.authservice.core.scheduling.domain.publication.PublicationPlan;
+import com.escala.authservice.core.scheduling.domain.publication.UndoPlan;
 import com.escala.authservice.entity.ScheduleCycle;
 import com.escala.authservice.entity.ScheduleCycleAssignment;
 import com.escala.authservice.entity.ScheduleCyclePublication;
 import com.escala.authservice.entity.User;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -43,4 +46,36 @@ public interface CyclePublicationPort {
             List<ScheduleCycleAssignment> assignments,
             PublicationPlan plan
     );
+
+    /** Turnos da lista que diferem do que a publicacao de origem gravou, ou que nao vieram de um ciclo. */
+    Set<UUID> editedShifts(UUID companyId, Collection<UUID> shiftIds);
+
+    /** Dias em que um turno da versao vigente foi cancelado a mao, fora de uma troca. */
+    Set<PersonDay> manuallyRemovedDays(ScheduleCyclePublication publication, LocalDate from);
+
+    /** Versao que valia antes da vigente. */
+    Optional<ScheduleCyclePublication> findPrevious(ScheduleCycle cycle);
+
+    /** Todos os dias da copia publicada. */
+    Set<PersonDay> daysOf(ScheduleCyclePublication publication);
+
+    /** Dias da copia publicada que geram turno. */
+    Set<PersonDay> workDaysOf(ScheduleCyclePublication publication);
+
+    List<CurrentShift> shiftsCreatedBy(ScheduleCyclePublication publication);
+
+    List<CurrentShift> shiftsCancelledBy(ScheduleCyclePublication publication);
+
+    /** Trocas desfeitas pela publicacao, com o status que tinham antes dela. */
+    List<CurrentSwap> swapsCancelledBy(ScheduleCyclePublication publication);
+
+    /** O que mudou depois da publicacao para estas pessoas, da data em diante. */
+    List<LaterChange> changesSince(
+            ScheduleCyclePublication publication, Collection<UUID> employeeIds, LocalDate from, OffsetDateTime dayStart);
+
+    /** Desfaz a publicacao vigente e devolve a vigencia a versao anterior, se houver. */
+    void undo(ScheduleCyclePublication publication, ScheduleCyclePublication previous, UndoPlan plan);
+
+    /** Proximo numero livre, maior que o de todas as copias guardadas, inclusive as desfeitas. */
+    int nextVersion(ScheduleCycle cycle);
 }

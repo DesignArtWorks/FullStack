@@ -20,7 +20,7 @@ async function bffGet(page: Page, path: string) {
 test.describe('Contrato BFF: escala, trocas e ponto', () => {
   test.describe('sem sessão', () => {
     test('rotas privadas do BFF respondem 401 e não chegam ao backend', async ({ request }) => {
-      for (const path of ['/api/bff/schedules/swap-requests', '/api/bff/scheduling/cycles']) {
+      for (const path of ['/api/bff/schedules/swap-requests', '/api/bff/scheduling/cycles', '/api/bff/escala/me/atividades', '/api/bff/scheduling/cycles/cycle-tenant-a/publication-preview']) {
         const response = await request.get(path);
         expect(response.status(), path).toBe(401);
       }
@@ -73,6 +73,64 @@ test.describe('Contrato BFF: escala, trocas e ponto', () => {
       expect(baseURL).toBeTruthy();
       expect(result.status).toBe(200);
       expect(result.body.tenant).toBe('tenant-a');
+    });
+
+    test('184: publicação do ciclo repassa a prévia confirmada e preserva o código do conflito', async ({ page, context }) => {
+      await login(page, 'alice@tenant-a.test');
+      const cycle = '/api/bff/scheduling/cycles/cycle-tenant-a';
+
+      const preview = await bffGet(page, `${cycle}/publication-preview`);
+      expect(preview.status).toBe(200);
+
+      const publish = (previewReference: string) => page.evaluate(async ([target, reference]) => {
+        const response = await fetch(`${target}/publish`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ previewReference: reference }),
+        });
+        return { status: response.status, body: await response.json() };
+      }, [cycle, previewReference]);
+
+      const stale = await publish('velha');
+      expect(stale.status).toBe(409);
+      expect(stale.body.code).toBe('PUBLICATION_PREVIEW_STALE');
+      expect((await publish(preview.body.reference)).status).toBe(200);
+
+      for (const action of ['publish', 'undo-publication']) {
+        const external = await context.request.post(`${cycle}/${action}`, { headers: { Origin: 'https://evil.test' }, data: {} });
+        expect(external.status(), action).toBe(403);
+      }
+      const otherTenant = await bffGet(page, '/api/bff/scheduling/cycles/cycle-tenant-b/publication-preview');
+      expect(otherTenant.status).toBe(404);
+    });
+
+    test('184: o colaborador vê o treinamento publicado e o período muda com o calendário', async ({ page }) => {
+      await login(page, 'alice@tenant-a.test');
+      await page.goto('/dashboard/escala?data=2027-04-15&visao=month');
+
+      // O backend simulado devolve o treinamento no primeiro dia pedido: 29/03, na grade de abril.
+      await expect(page.getByRole('main').getByText('Treinamento tenant-a')).toBeVisible();
+      await expect(page.getByRole('heading', { name: /abril 2027/i })).toBeVisible();
+      await page.getByRole('button', { name: 'Proximo periodo' }).click();
+      await expect(page).toHaveURL(/data=2027-05-15&visao=month/);
+      await expect(page.getByRole('heading', { name: /maio 2027/i })).toBeVisible();
+      await expect(page.getByRole('main').getByText('Treinamento tenant-a')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Mensal' }).click();
+      await page.getByRole('menuitem', { name: 'Anual' }).click();
+      await expect(page).toHaveURL(/data=2027-05-15&visao=year/);
+      await page.reload();
+      await expect(page.getByRole('heading', { name: '2027', exact: true })).toBeVisible();
+      await expect(page.getByRole('main').getByRole('img', { name: 'Treinamento tenant-a' })).toBeVisible();
+
+      // Sem data na URL, a tela abre o mesmo dia que o servidor carregou.
+      await page.clock.setFixedTime(new Date('2030-01-15T12:00:00Z'));
+      await page.goto('/dashboard/escala');
+      await expect(page.getByRole('main').getByText('Treinamento tenant-a')).toBeVisible();
+
+      await page.goto('/dashboard/escala?data=2027-05-15&visao=week');
+      await expect(page.getByRole('button', { name: 'Semanal' })).toBeVisible();
+      await expect(page.getByRole('main').getByText('Treinamento tenant-a')).toBeVisible();
     });
 
     test('mutações em trocas rejeitam Origin externa', async ({ page, context }) => {

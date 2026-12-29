@@ -48,6 +48,9 @@ class ScheduleCyclePublicationServiceTest {
     @Mock
     private CycleShiftPublicationService cycleShiftPublicationService;
 
+    @Mock
+    private CyclePublicationUndoService cyclePublicationUndoService;
+
     @InjectMocks
     private ScheduleCyclePublicationService service;
 
@@ -59,7 +62,7 @@ class ScheduleCyclePublicationServiceTest {
                 .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
 
         var error = assertThrows(ResponseStatusException.class,
-                () -> service.publish("operator@example.invalid", cycle));
+                () -> service.publish("operator@example.invalid", cycle, null));
 
         assertEquals(503, error.getStatusCode().value());
         verify(scheduleCycleRepository, never()).save(any());
@@ -75,7 +78,7 @@ class ScheduleCyclePublicationServiceTest {
         when(validationService.validateCycle("admin@escala.local", cyclePublicId))
                 .thenReturn(List.of(alert("CRITICAL", false)));
 
-        assertThrows(IllegalStateException.class, () -> service.publish("admin@escala.local", cyclePublicId));
+        assertThrows(IllegalStateException.class, () -> service.publish("admin@escala.local", cyclePublicId, null));
         verify(scheduleCycleRepository, never()).save(any());
     }
 
@@ -92,12 +95,12 @@ class ScheduleCyclePublicationServiceTest {
         when(currentUserService.requireCurrentUser("admin@escala.local")).thenReturn(requester);
         when(scheduleCycleRepository.save(any(ScheduleCycle.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ScheduleCycle published = service.publish("admin@escala.local", cyclePublicId);
+        ScheduleCycle published = service.publish("admin@escala.local", cyclePublicId, null);
 
         assertEquals(ScheduleCycleStatus.PUBLICADO, published.getStatus());
         assertEquals(requester, published.getPublishedBy());
         assertNotNull(published.getPublishedAt());
-        verify(cycleShiftPublicationService).publishShifts(cycle, requester);
+        verify(cycleShiftPublicationService).publishShifts(cycle, requester, null);
     }
 
     @Test
@@ -109,9 +112,9 @@ class ScheduleCyclePublicationServiceTest {
         when(currentUserService.requireCurrentUser("admin@escala.local")).thenReturn(requester());
         when(scheduleCycleRepository.save(any(ScheduleCycle.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertEquals(ScheduleCycleStatus.PUBLICADO, service.publish("admin@escala.local", cyclePublicId).getStatus());
+        assertEquals(ScheduleCycleStatus.PUBLICADO, service.publish("admin@escala.local", cyclePublicId, null).getStatus());
         verify(distributedLockService, never()).acquireScheduleGenerationLock(any(), anyInt(), anyInt());
-        verify(cycleShiftPublicationService, never()).publishShifts(any(), any());
+        verify(cycleShiftPublicationService, never()).publishShifts(any(), any(), any());
     }
 
     @Test
@@ -121,10 +124,10 @@ class ScheduleCyclePublicationServiceTest {
         ScheduleCycle cycle = cycle(cyclePublicId, ScheduleCycleStatus.PUBLICADO);
         when(scheduleCycleService.getCycle("admin@escala.local", cyclePublicId)).thenReturn(cycle);
 
-        ScheduleCycle published = service.publish("admin@escala.local", cyclePublicId);
+        ScheduleCycle published = service.publish("admin@escala.local", cyclePublicId, null);
 
         assertEquals(ScheduleCycleStatus.PUBLICADO, published.getStatus());
-        verify(cycleShiftPublicationService, never()).publishShifts(any(), any());
+        verify(cycleShiftPublicationService, never()).publishShifts(any(), any(), any());
         verify(scheduleCycleRepository, never()).save(any());
     }
 
@@ -141,6 +144,39 @@ class ScheduleCyclePublicationServiceTest {
 
         assertEquals(ScheduleCycleStatus.RETIFICADO, rectified.getStatus());
         assertEquals(3, rectified.getBusinessVersion());
+    }
+
+    @Test
+    void republicaCicloRetificado() {
+        UUID cyclePublicId = UUID.randomUUID();
+        mockLock(cyclePublicId, "publish");
+        ScheduleCycle cycle = cycle(cyclePublicId, ScheduleCycleStatus.RETIFICADO);
+        User requester = requester();
+        when(scheduleCycleService.getCycle("admin@escala.local", cyclePublicId)).thenReturn(cycle);
+        when(cycleShiftPublicationService.isEnabled()).thenReturn(true);
+        when(currentUserService.requireCurrentUser("admin@escala.local")).thenReturn(requester);
+        when(scheduleCycleRepository.save(any(ScheduleCycle.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(ScheduleCycleStatus.PUBLICADO,
+                service.publish("admin@escala.local", cyclePublicId, "referencia").getStatus());
+        verify(cycleShiftPublicationService).publishShifts(cycle, requester, "referencia");
+    }
+
+    @Test
+    void soDesfazPublicacaoDeCicloPublicado() {
+        for (ScheduleCycleStatus status : ScheduleCycleStatus.values()) {
+            if (status == ScheduleCycleStatus.PUBLICADO) {
+                continue;
+            }
+            UUID cyclePublicId = UUID.randomUUID();
+            mockLock(cyclePublicId, "undo");
+            when(scheduleCycleService.getCycle("admin@escala.local", cyclePublicId))
+                    .thenReturn(cycle(cyclePublicId, status));
+
+            assertThrows(IllegalStateException.class,
+                    () -> service.undoPublication("admin@escala.local", cyclePublicId));
+        }
+        verify(cyclePublicationUndoService, never()).undo(any(), any());
     }
 
     @Test

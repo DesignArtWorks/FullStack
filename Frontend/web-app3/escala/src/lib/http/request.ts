@@ -78,6 +78,21 @@ function getHttpErrorMessage(err: unknown, fallback: string) {
   return error.message || fallback;
 }
 
+/** Codigo de erro da API guardado na causa do erro lancado por estas funcoes. */
+export function getHttpErrorCode(err: unknown): string | undefined {
+  type WithResponse = { response?: { data?: unknown }; cause?: unknown };
+  let current = err as WithResponse | undefined;
+  for (let depth = 0; current && depth < 3; depth += 1) {
+    const data = current.response?.data;
+    if (data && typeof data === 'object') {
+      const code = (data as Record<string, unknown>).code;
+      return typeof code === 'string' ? code : undefined;
+    }
+    current = current.cause as WithResponse | undefined;
+  }
+  return undefined;
+}
+
 /**
  * Métodos HTTP genéricos.
  */

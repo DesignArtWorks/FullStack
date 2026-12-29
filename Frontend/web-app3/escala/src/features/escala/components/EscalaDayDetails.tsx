@@ -11,6 +11,7 @@ import {
   Repeat2,
   AlertTriangle
 } from 'lucide-react';
+import { AtividadePublicada } from '@/core/domain/escala/escala.types';
 import { Escala } from '@/interfaces/escala/escala.interface';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -31,16 +32,18 @@ import {
 } from '@/components/ui/dialog';
 import { useShiftSwapRequest } from '@/features/shift-swaps/hooks/useShiftSwapRequest';
 import { WorkScheduleModal } from '@/components/dashboard/WorkScheduleModal';
+import { AtividadesDoDia } from './AtividadesDoDia';
 
 interface EscalaDayDetailsProps {
   date: Date | null;
   escalas: Escala[];
+  atividades?: AtividadePublicada[];
   isOpen: boolean;
   onClose: () => void;
   isAdmin?: boolean;
 }
 
-export function EscalaDayDetails({ date, escalas, isOpen, onClose, isAdmin }: EscalaDayDetailsProps) {
+export function EscalaDayDetails({ date, escalas, atividades = [], isOpen, onClose, isAdmin }: EscalaDayDetailsProps) {
   const { isSubmitting, submit } = useShiftSwapRequest();
   const [selectedSwapEscala, setSelectedSwapEscala] = useState<Escala | null>(null);
   const [compensationDate, setCompensationDate] = useState('');
@@ -96,6 +99,7 @@ export function EscalaDayDetails({ date, escalas, isOpen, onClose, isAdmin }: Es
         </DialogHeader>
 
         <div className="max-h-[56vh] space-y-4 overflow-y-auto py-4 pr-1">
+          <AtividadesDoDia atividades={atividades} />
           {escalas.map((escala) => (
             <div 
               key={escala.id} 
@@ -164,7 +168,7 @@ export function EscalaDayDetails({ date, escalas, isOpen, onClose, isAdmin }: Es
             </div>
           ))}
 
-          {escalas.length === 0 && (
+          {escalas.length === 0 && atividades.length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
               <User className="h-12 w-12 mx-auto opacity-10 mb-4" />
               <p>Nenhuma escala registrada para este dia.</p>

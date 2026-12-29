@@ -57,7 +57,7 @@ class ScheduleCyclePublicationIntegrationTest extends AbstractIntegrationTest {
                 .modality(ModalidadeTrabalho.PRESENCIAL)
                 .build());
 
-        ScheduleCycle published = scheduleCyclePublicationService.publish(owner.getEmail(), cycle.getPublicId());
+        ScheduleCycle published = scheduleCyclePublicationService.publish(owner.getEmail(), cycle.getPublicId(), null);
         assertThat(published.getStatus()).isEqualTo(ScheduleCycleStatus.PUBLICADO);
         assertThat(published.getPublishedAt()).isNotNull();
         assertThat(published.getPublishedBy().getId()).isEqualTo(owner.getId());

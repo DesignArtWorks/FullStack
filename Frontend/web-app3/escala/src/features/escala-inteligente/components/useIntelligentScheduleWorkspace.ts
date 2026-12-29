@@ -4,8 +4,9 @@ import { startTransition, useMemo, useState } from 'react';
 import { endOfWeek, format, parseISO, startOfWeek } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useRouter } from 'next/navigation';
-import { createSchedulingCycle, createSchedulingHoliday, acknowledgeSchedulingAlert, archiveSchedulingCycle, publishSchedulingCycle, replaceSchedulingCycleAssignments, rectifySchedulingCycle, validateSchedulingCycle } from '@/services/intelligent-scheduling.service';
-import { ReplaceScheduleCycleAssignmentsInput, ScheduleCycle, ScheduleHolidayType } from '@/core/domain/models/schedule.model';
+import { createSchedulingCycle, createSchedulingHoliday, acknowledgeSchedulingAlert, archiveSchedulingCycle, previewSchedulingCyclePublication, publishSchedulingCycle, replaceSchedulingCycleAssignments, rectifySchedulingCycle, undoSchedulingCyclePublication, validateSchedulingCycle } from '@/services/intelligent-scheduling.service';
+import { getHttpErrorCode } from '@/lib/http/request';
+import { CyclePublicationPreview, CyclePublicationUndo, ReplaceScheduleCycleAssignmentsInput, ScheduleCycle, ScheduleHolidayType } from '@/core/domain/models/schedule.model';
 import { UsuarioEscala } from '@/core/domain/escala/escala.types';
 import { toast } from 'sonner';
 import {
@@ -57,7 +58,10 @@ export function useIntelligentScheduleWorkspace({
   const [cellEndTime, setCellEndTime] = useState('');
   const [defaultStartTime, setDefaultStartTime] = useState(toTimeInput(cycle?.defaultStartTime));
   const [defaultEndTime, setDefaultEndTime] = useState(toTimeInput(cycle?.defaultEndTime));
-  const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
+  const [publicationPreview, setPublicationPreview] = useState<CyclePublicationPreview | null>(null);
+  const [previewOutdated, setPreviewOutdated] = useState(false);
+  const [confirmUndoOpen, setConfirmUndoOpen] = useState(false);
+  const [undoResult, setUndoResult] = useState<CyclePublicationUndo | null>(null);
   const [assignmentDrafts, setAssignmentDrafts] = useState<Record<string, AssignmentDraft>>(() =>
     buildAssignmentDraftMap(assignments)
   );
@@ -467,11 +471,33 @@ export function useIntelligentScheduleWorkspace({
     });
   }
 
-  async function handlePublishCycle() {
+  async function handlePreviewPublication() {
     if (!cycleId) return;
-    setConfirmPublishOpen(false);
+    await runAction('preview-publication', async () => {
+      setPreviewOutdated(false);
+      setPublicationPreview(await previewSchedulingCyclePublication(cycleId));
+    });
+  }
+
+  async function handlePublishCycle() {
+    if (!cycleId || !publicationPreview) return;
+    const { reference } = publicationPreview;
     await runAction('publish-cycle', async () => {
-      const published = await publishSchedulingCycle(cycleId);
+      let published: ScheduleCycle | null;
+      try {
+        published = await publishSchedulingCycle(cycleId, reference);
+      } catch (error) {
+        if (getHttpErrorCode(error) !== 'PUBLICATION_PREVIEW_STALE') {
+          setPublicationPreview(null);
+          throw error;
+        }
+        // Fecha a previa velha antes de buscar a nova: se a busca falhar, so o motivo aparece.
+        setPublicationPreview(null);
+        setPublicationPreview(await previewSchedulingCyclePublication(cycleId));
+        setPreviewOutdated(true);
+        return;
+      }
+      setPublicationPreview(null);
       if (!published) {
         toast.error('Nao foi possivel publicar o ciclo.');
         return;
@@ -487,6 +513,20 @@ export function useIntelligentScheduleWorkspace({
             ].join(', ')
           : undefined,
       });
+      router.refresh();
+    });
+  }
+
+  async function handleUndoPublication() {
+    if (!cycleId) return;
+    setConfirmUndoOpen(false);
+    await runAction('undo-publication', async () => {
+      const result = await undoSchedulingCyclePublication(cycleId);
+      if (!result) {
+        toast.error('Nao foi possivel desfazer a publicacao.');
+        return;
+      }
+      setUndoResult(result);
       router.refresh();
     });
   }
@@ -588,8 +628,13 @@ export function useIntelligentScheduleWorkspace({
     setDefaultStartTime,
     defaultEndTime,
     setDefaultEndTime,
-    confirmPublishOpen,
-    setConfirmPublishOpen,
+    publicationPreview,
+    setPublicationPreview,
+    previewOutdated,
+    confirmUndoOpen,
+    setConfirmUndoOpen,
+    undoResult,
+    setUndoResult,
     assignmentDrafts,
     setAssignmentDrafts,
     copyFromEmployeeId,
@@ -629,7 +674,9 @@ export function useIntelligentScheduleWorkspace({
     handleSaveAssignments,
     handleCreateCycle,
     handleValidateCycle,
+    handlePreviewPublication,
     handlePublishCycle,
+    handleUndoPublication,
     handleRectifyCycle,
     handleArchiveCycle,
     handleAcknowledgeAlert,

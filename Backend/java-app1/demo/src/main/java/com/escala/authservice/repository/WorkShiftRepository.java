@@ -1,5 +1,6 @@
 package com.escala.authservice.repository;
 
+import com.escala.authservice.core.scheduling.domain.publication.PersonDay;
 import com.escala.authservice.entity.WorkShift;
 import com.escala.authservice.entity.WorkMode;
 import com.escala.authservice.entity.ShiftStatus;
@@ -8,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import java.util.List;
 
@@ -208,5 +210,42 @@ public interface WorkShiftRepository extends JpaRepository<WorkShift, UUID> {
             @Param("sectorIds") java.util.Collection<UUID> sectorIds,
             @Param("start") LocalDate start,
             @Param("end") LocalDate end
+    );
+
+    @Query("""
+            select ws
+            from WorkShift ws
+            join fetch ws.employee
+            where ws.employee.company.id = :companyId
+              and ws.cyclePublication.id = :publicationId
+            """)
+    List<WorkShift> findCreatedByPublication(
+            @Param("companyId") UUID companyId, @Param("publicationId") UUID publicationId);
+
+    /** Exclui os turnos da propria publicacao, que so ficam cancelados por ela quando e desfeita. */
+    @Query("""
+            select ws
+            from WorkShift ws
+            join fetch ws.employee
+            where ws.employee.company.id = :companyId
+              and ws.cancelledByPublication.id = :publicationId
+              and (ws.cyclePublication is null or ws.cyclePublication.id <> :publicationId)
+            """)
+    List<WorkShift> findCancelledByPublication(
+            @Param("companyId") UUID companyId, @Param("publicationId") UUID publicationId);
+
+    @Query("""
+            select new com.escala.authservice.core.scheduling.domain.publication.PersonDay(ws.employee.id, ws.shiftDate)
+            from WorkShift ws
+            where ws.employee.company.id = :companyId
+              and ws.employee.id in :employeeIds
+              and ws.shiftDate >= :from
+              and ws.changedAt > :since
+            """)
+    List<PersonDay> findDaysChangedSince(
+            @Param("companyId") UUID companyId,
+            @Param("employeeIds") java.util.Collection<UUID> employeeIds,
+            @Param("from") LocalDate from,
+            @Param("since") OffsetDateTime since
     );
 }

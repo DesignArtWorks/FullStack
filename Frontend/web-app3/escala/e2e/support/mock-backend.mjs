@@ -91,6 +91,33 @@ createServer(async (request, response) => {
     }], { 'x-correlation-id': correlationId });
   }
 
+  if (request.method === 'GET' && url.pathname === '/api/v1/escala/me/atividades') {
+    if (!tenant) return json(response, 401, { code: 'AUTHENTICATION_REQUIRED' }, { 'x-correlation-id': correlationId });
+    return json(response, 200, [{
+      date: url.searchParams.get('inicio'), legendCode: 'TR', legendLabel: `Treinamento ${tenant}`, workMode: 'PRESENCIAL',
+    }], { 'x-correlation-id': correlationId });
+  }
+
+  const cycleAction = url.pathname.match(/^\/api\/v1\/scheduling\/cycles\/([^/]+)\/(publication-preview|publish|undo-publication)$/);
+  if (cycleAction) {
+    if (!tenant) return json(response, 401, { code: 'AUTHENTICATION_REQUIRED' }, { 'x-correlation-id': correlationId });
+    if (cycleAction[1] !== `cycle-${tenant}`) return json(response, 404, { code: 'RESOURCE_NOT_FOUND' }, { 'x-correlation-id': correlationId });
+    if (request.method === 'GET' && cycleAction[2] === 'publication-preview') {
+      return json(response, 200, { reference: `preview-${tenant}`, createdShifts: 3 }, { 'x-correlation-id': correlationId });
+    }
+    if (request.method === 'POST' && cycleAction[2] === 'publish') {
+      let body = '';
+      for await (const chunk of request) body += chunk;
+      if (JSON.parse(body || '{}').previewReference !== `preview-${tenant}`) {
+        return json(response, 409, { code: 'PUBLICATION_PREVIEW_STALE', message: 'A escala mudou depois da previa.' }, { 'x-correlation-id': correlationId });
+      }
+      return json(response, 200, { id: cycleAction[1], status: 'PUBLICADO' }, { 'x-correlation-id': correlationId });
+    }
+    if (request.method === 'POST' && cycleAction[2] === 'undo-publication') {
+      return json(response, 200, { undoneVersion: 1, cycle: { id: cycleAction[1], status: 'RASCUNHO' } }, { 'x-correlation-id': correlationId });
+    }
+  }
+
   if (request.method === 'GET' && url.pathname === '/api/v1/scheduling/cycles') {
     if (!tenant) return json(response, 401, { code: 'AUTHENTICATION_REQUIRED' }, { 'x-correlation-id': correlationId });
     return json(response, 200, [{ id: `cycle-${tenant}`, year: 2026, month: 7, status: 'RASCUNHO', tenant }], { 'x-correlation-id': correlationId });

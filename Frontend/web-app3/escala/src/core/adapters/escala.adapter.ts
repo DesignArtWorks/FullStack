@@ -1,4 +1,5 @@
 import {
+  AtividadePublicada,
   AtualizarEscalaPayload,
   CriarEscalaPayload,
   Escala,
@@ -59,6 +60,15 @@ export function adaptEscalaDtoToEscala(dto: AnyRecord): Escala {
     criadoEm: first(dto.criadoEm, dto.createdAt, null),
     atualizadoEm: first(dto.atualizadoEm, dto.updatedAt, null),
     version: dto.version !== undefined && dto.version !== null ? Number(dto.version) : undefined,
+  };
+}
+
+export function adaptAtividadePublicada(dto: AnyRecord): AtividadePublicada {
+  return {
+    data: asString(dto.date),
+    codigo: asString(dto.legendCode),
+    nome: asString(dto.legendLabel, 'Atividade'),
+    workMode: dto.workMode === 'REMOTO' ? 'REMOTO' : 'PRESENCIAL',
   };
 }
 

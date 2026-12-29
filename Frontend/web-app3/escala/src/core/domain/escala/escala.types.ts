@@ -41,6 +41,14 @@ export type Escala = {
   version?: number;
 };
 
+/** Treinamento ou curso publicado para o colaborador. Nao e turno e nao aceita troca. */
+export type AtividadePublicada = {
+  data: string;
+  codigo: string;
+  nome: string;
+  workMode: 'PRESENCIAL' | 'REMOTO';
+};
+
 export type UsuarioEscala = {
   id: string;
   /** Identificador usado pelas atribuicoes do ciclo mensal. */

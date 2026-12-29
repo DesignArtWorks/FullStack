@@ -17,17 +17,19 @@ import {
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { AtividadePublicada } from '@/core/domain/escala/escala.types';
 import { Escala } from '@/interfaces/escala/escala.interface';
 import { Holiday } from '@/interfaces/holiday.interface';
 
 interface EscalaYearViewProps {
   currentDate: Date;
   escalas: Escala[];
+  atividades?: AtividadePublicada[];
   isAdmin?: boolean;
   holidays?: Holiday[];
 }
 
-export function EscalaYearView({ currentDate, escalas, holidays = [] }: EscalaYearViewProps) {
+export function EscalaYearView({ currentDate, escalas, atividades = [], holidays = [] }: EscalaYearViewProps) {
   const months = useMemo(() => {
     const yearStart = startOfYear(currentDate);
     const yearEnd = new Date(currentDate.getFullYear(), 11, 31);
@@ -43,6 +45,11 @@ export function EscalaYearView({ currentDate, escalas, holidays = [] }: EscalaYe
         return false;
       }
     });
+  };
+
+  const getAtividadesForDay = (day: Date) => {
+    const dateKey = format(day, 'yyyy-MM-dd');
+    return atividades.filter((atividade) => atividade.data === dateKey);
   };
 
   const getHolidayForDay = (day: Date) => {
@@ -83,6 +90,7 @@ export function EscalaYearView({ currentDate, escalas, holidays = [] }: EscalaYe
                   const holiday = getHolidayForDay(day);
                   const isCurrentMonth = isSameMonth(day, month);
                   const hasEscala = dayEscalas.length > 0;
+                  const nomesAtividades = getAtividadesForDay(day).map((atividade) => atividade.nome).join(', ');
 
                   return (
                     <div
@@ -102,10 +110,17 @@ export function EscalaYearView({ currentDate, escalas, holidays = [] }: EscalaYe
                           !isToday(day) && holiday && isCurrentMonth && "text-red-500 font-bold",
                           !isToday(day) && !hasEscala && !isCurrentMonth && "opacity-50"
                         )}
-                        title={holiday?.name}
+                        title={[holiday?.name, nomesAtividades].filter(Boolean).join(' · ') || undefined}
                       >
                         {format(day, 'd')}
                       </time>
+                      {nomesAtividades && isCurrentMonth && (
+                        <span
+                          role="img"
+                          aria-label={nomesAtividades}
+                          className="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-cyan-500"
+                        />
+                      )}
                     </div>
                   );
                 })}

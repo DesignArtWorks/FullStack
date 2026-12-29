@@ -1,20 +1,37 @@
 import Link from 'next/link';
 import { Building2, CalendarDays, Users, Wifi } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Escala, SessionLikeUser, UsuarioEscala } from '@/core/domain/escala/escala.types';
+import { AtividadePublicada, Escala, SessionLikeUser, UsuarioEscala } from '@/core/domain/escala/escala.types';
 import { Escala as LegacyEscala } from '@/interfaces/escala/escala.interface';
 import { canManageEscala, canViewAllEscalas } from '@/core/domain/escala/escala.permissions';
+import { VisaoCalendario } from '../utils/periodo';
 import { EscalaPageClient } from '../components/EscalaPageClient';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { DashboardStatCard } from '@/components/dashboard/DashboardStatCard';
 
-export function EscalaPage({ user, escalas, usuarios }: { user: SessionLikeUser; escalas: Escala[]; usuarios?: UsuarioEscala[] }) {
+type EscalaPageProps = {
+  user: SessionLikeUser;
+  escalas: Escala[];
+  usuarios?: UsuarioEscala[];
+  /** Treinamentos e cursos do proprio colaborador. */
+  atividades?: AtividadePublicada[];
+  /** Mes, semana ou ano aberto. Os indicadores contam so estes dias. */
+  periodo: { inicio: string; fim: string };
+  dataInicial?: string;
+  visaoInicial?: VisaoCalendario;
+};
+
+export function EscalaPage({ user, escalas, usuarios, atividades, periodo, dataInicial, visaoInicial }: EscalaPageProps) {
   const canViewAll = canViewAllEscalas(user);
   const canManage = canManageEscala(user);
   const calendarEscalas = escalas.map(mapToCalendarEscala);
-  const remoteCount = escalas.filter((escala) => escala.remoto).length;
-  const presencialCount = escalas.length - remoteCount;
-  const uniquePeople = new Set(escalas.map((escala) => escala.usuarioId)).size;
+  const escalasDoPeriodo = escalas.filter((escala) => {
+    const dia = escala.dataInicio.slice(0, 10);
+    return dia >= periodo.inicio && dia <= periodo.fim;
+  });
+  const remoteCount = escalasDoPeriodo.filter((escala) => escala.remoto).length;
+  const presencialCount = escalasDoPeriodo.length - remoteCount;
+  const uniquePeople = new Set(escalasDoPeriodo.map((escala) => escala.usuarioId)).size;
 
   return (
     <section className="mx-auto max-w-7xl space-y-8">
@@ -48,7 +65,7 @@ export function EscalaPage({ user, escalas, usuarios }: { user: SessionLikeUser;
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <DashboardStatCard
           label="Escalas no periodo"
-          value={escalas.length}
+          value={escalasDoPeriodo.length}
           hint="Eventos carregados no calendario atual."
           icon={CalendarDays}
           tone="blue"
@@ -77,7 +94,14 @@ export function EscalaPage({ user, escalas, usuarios }: { user: SessionLikeUser;
       </div>
 
       <div className="rounded-[32px] border bg-card p-3 shadow-sm md:p-5">
-        <EscalaPageClient escalas={calendarEscalas} usuarios={usuarios} canViewAllEscalas={canViewAll} />
+        <EscalaPageClient
+          escalas={calendarEscalas}
+          usuarios={usuarios}
+          atividades={atividades}
+          dataInicial={dataInicial}
+          visaoInicial={visaoInicial}
+          canViewAllEscalas={canViewAll}
+        />
       </div>
     </section>
   );

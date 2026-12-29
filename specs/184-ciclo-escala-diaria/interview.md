@@ -73,4 +73,5 @@ Todas aceitas como propostas em Q003. As exceções da EC 141/2026 seguem depend
 | PROV-015 | Troca entre um dia passado e um futuro: o que acontece ao substituir o dia futuro? Proposta: cancelar a troca só se nenhum dos dias foi cumprido; caso contrário, mostrar no aviso | Wemerson | FR-004 |
 
 Resultado do gate pré-implementação: APPROVED por Wemerson em 2026-12-28.
-Próximo passo: revisão do MVP no H2.
+H2: "Aprovar e seguir", resposta de Wemerson ao cartão "Aprovar o H2 e seguir com as próximas fases do ciclo mensal?", em 2026-12-28.
+Próximo passo: revisão das fases 3 e 4 no PR.

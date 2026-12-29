@@ -16,7 +16,8 @@ public record CurrentShift(
         LocalTime endTime,
         ShiftStatus status,
         PadraoEscala pattern,
-        UUID cycleId
+        UUID cycleId,
+        long version
 ) {
     public boolean active() {
         return status != ShiftStatus.CANCELLED;
