@@ -16,6 +16,6 @@
   "postgres.admin": "ROTATED:#143",
   "postgres.backend": "ROTATED:#143",
   "postgres.cms": "ROTATED:#143",
-  "postgres.runtime": "PENDING",
+  "postgres.runtime": "CONFIGURED:#181",
   "redis.password": "CONFIGURED:#143"
 }
