@@ -72,7 +72,7 @@ def post(port, path, body, token=None):
 
 
 class Lab:
-    def __init__(self, folder):
+    def __init__(self, folder, *, backend_only=False):
         self.folder = folder
         self.name = 'replicas173-' + secrets.token_hex(6)
         self.containers = {}
@@ -84,6 +84,8 @@ class Lab:
         self.db = secrets.token_hex(32)
         self.jwt = base64.b64encode(os.urandom(64)).decode()
         self.jar, = (ROOT / 'Backend/java-app1/demo/target').glob('*.jar')
+        if backend_only:
+            return
         check((FRONT / '.next/BUILD_ID').exists(), 'Build Next.js first')
         check(not any((FRONT / f).exists() for f in
                       ('.env', '.env.local', '.env.production', '.env.production.local')),

@@ -33,6 +33,7 @@ services:
     restart: always
     environment:
       SPRING_PROFILES_ACTIVE: production
+      APPLICATION_SEED_ENABLED: "false"
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${ESCALA_DB_NAME:-escala_core}
