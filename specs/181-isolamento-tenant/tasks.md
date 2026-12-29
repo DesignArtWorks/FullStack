@@ -3,8 +3,8 @@
 - [x] T001 · FR-01. Teste HTTP em PostgreSQL real, com falha antes da correção.
 - [x] H1 · Wemerson aprovou filtro, empresa em turnos e trocas e RLS (28/12/2026).
 - [x] T002 · FR-01, FR-05. Escopo por sessão Hibernate.
-- [x] T003 · FR-02, FR-06. `V2026122852` e entidades.
-- [x] T004 · FR-03, FR-04. `V2026122853`, usuário de execução e verificação na subida.
+- [x] T003 · FR-02, FR-06. `V2026122854` e entidades.
+- [x] T004 · FR-03, FR-04. `V2026122855`, usuário de execução e verificação na subida.
 - [x] T005 · FR-01 a FR-06. Suíte completa e ensaio de atualização de um banco local anterior.
 - [x] H2 · Wemerson revisou o diff e autorizou o envio (28/12/2026).
 - [ ] T006 · Envio da branch, PR para `develop` e CI.
@@ -26,3 +26,5 @@
 - Após o merge da #184 (697df17), migrações renumeradas para `V2026122852` e `V2026122853`, com vínculos e RLS das publicações de ciclo: 288 testes, sem falhas. Um banco local que aplicou `V2026122801` ou `V2026122802` desta branch precisa ser restaurado do `pg_dump` ou recriado.
 
 Pendências: rotação da credencial `postgres.runtime` no inventário e medição de desempenho.
+
+- [ ] T007 FR-07 → conciliar #188, validar isolamento, testes, laboratório e CI.

@@ -12,7 +12,9 @@ import org.hibernate.Session;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -58,6 +60,27 @@ class TenantRowLevelSecurityIntegrationTest extends AbstractIntegrationTest {
         shiftB = persistShift(tenantB.employee());
         swapB = swapRepository.saveAndFlush(ShiftSwapRequest.builder()
                 .requester(tenantB.employee()).originalShift(shiftB).build());
+    }
+
+    @Autowired
+    @Qualifier("demoAccountGuard")
+    private SmartInitializingSingleton guard;
+
+    @Test
+    void startupGuardSeesDemoWithoutLeakingSystemScope() {
+        var demo = persistCompany("escala-demo");
+        persistUser(demo, "admin@escala.local", "demo-admin", "ADMIN");
+        closeFixtureAccess();
+        assertThat(jdbcTemplate.queryForObject("select count(*) from users", Long.class)).isZero();
+
+        assertThatThrownBy(guard::afterSingletonsInstantiated)
+                .isInstanceOf(IllegalStateException.class).hasMessageStartingWith("DEMO_ACCOUNT_PRESENT");
+
+        assertThat(TenantAccessScope.current().mode()).isEqualTo(TenantAccessScope.Mode.NONE);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from users", Long.class)).isZero();
+        authenticateAs(tenantA, "OWNER");
+        assertThat(jdbcTemplate.queryForList("select company_id from users", UUID.class))
+                .containsOnly(tenantA.company().getId());
     }
 
     @Test

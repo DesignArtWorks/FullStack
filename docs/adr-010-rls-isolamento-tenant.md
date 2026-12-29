@@ -28,7 +28,8 @@ A empresa do turno é a do funcionário na criação e não muda. O banco recusa
 | Webhook do Stripe | rota declarada em `TenantIsolationFilter`; a assinatura continua validada |
 | Identidade a partir do JWT | `callAsSystem` em `AuthoritativeIdentityService` |
 | E-mail único no perfil | `callAsSystem`, devolve somente existência |
-| Dados iniciais | `callAsSystem` em `DataInitializer` |
+| Verificação de demonstração | `DemoAccountGuard` abre escopo de sistema somente para conferir a existência de contas reservadas fora de development exclusivo |
+| Dados iniciais | `DataInitializer` abre escopo de sistema antes da transação somente em development exclusivo com opt-in |
 | `SYSTEM_ADMIN` | papel validado no backend, como antes |
 
 Não há tarefas agendadas. Uma tarefa futura precisa definir a empresa ou abrir acesso de sistema antes da transação.

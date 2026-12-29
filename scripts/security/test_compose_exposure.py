@@ -33,6 +33,14 @@ class ComposeExposureTest(unittest.TestCase):
                 if other != service:
                     self.assertNotIn(env["REDIS_PASSWORD"], config.get("environment", {}).values())
 
+    def test_demo_seed_is_off_by_default_and_forced_off_in_production(self):
+        root = Path(__file__).resolve().parents[2]
+        for name in ("docker-compose.yml", "docker-compose.prod.yml"):
+            env = render(str(root / name))["services"]["backend"]["environment"]
+            self.assertEqual(env["APPLICATION_SEED_ENABLED"], "false")
+        production = (root / "docker-compose.prod.yml").read_text()
+        self.assertNotIn("${APPLICATION_SEED_ENABLED", production)
+
     def test_render_ignores_local_dotenv(self):
         with TemporaryDirectory() as directory:
             project = Path(directory)

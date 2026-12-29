@@ -15,3 +15,6 @@ Dívida existente: os services continuam consultando repositories JPA diretament
 - CON-07 N/A. Sem interface.
 - CON-08 PASS local. Evidências em [tarefas](tasks.md).
 - CON-09 PENDING. H2 aprovado; faltam CI e merge.
+
+## Atualização após #201
+Reaplicar CON-01 a CON-09 do plano. Alterar somente inicialização, versões inéditas de tenant, testes e laboratório. Validar CON-03/04/05/08 por PostgreSQL descartável com papel restrito, upgrade de develop, preservação do gatilho de capacidade e ausência de vazamento de escopo. CON-09 permanece pendente de revisão. Sem mudança de contrato ou interface.
