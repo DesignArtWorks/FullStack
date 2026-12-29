@@ -339,7 +339,12 @@ public class OpenApiController {
         paths.put("/api/v1/billing/webhook", pathPost(postPublic("Billing", "Webhook do Stripe", "Endpoint assincrono para recebimento de eventos do Stripe (pagamento, atualizacao), protegido por assinatura digital.", null)));
 
         // Stats
-        paths.put("/api/v1/stats/summary", pathGet(get("Relatorios", "Resumo estatistico do dashboard", "Retorna indicadores do mes para o dashboard administrativo.", queryParamRequired("year", "Ano do resumo."), queryParamRequired("month", "Mes do resumo, de 1 a 12."))));
+        paths.put("/api/v1/stats/summary", pathGet(get("Relatorios", "Resumo estatistico do dashboard",
+                "Ano e mes inteiros obrigatorios. Ausencia, tipo invalido ou mes fora de 1 a 12 retornam HTTP 400.",
+                Map.of("name", "year", "in", "query", "required", true,
+                        "schema", Map.of("type", "integer", "format", "int32")),
+                Map.of("name", "month", "in", "query", "required", true,
+                        "schema", Map.of("type", "integer", "minimum", 1, "maximum", 12)))));
         paths.put("/api/v1/stats/marketing", pathGet(get("Marketing", "Estatisticas de marketing", "Retorna metricas de conversao de leads e atribuicao de campanhas. Requer ADMIN, OWNER ou MARKETING.")));
 
         paths.put("/api/v1/audit-logs", pathGet(get("Auditoria", "Consultar logs de auditoria", "Lista eventos de auditoria da empresa do usuario autenticado. Requer OWNER ou ADMIN.", queryParam("actor", "Filtro parcial por ator/email."), queryParam("action", "Filtro parcial por acao."), queryParam("entityType", "Filtro exato por tipo de entidade."), queryParam("page", "Pagina zero-based."), queryParam("size", "Tamanho da pagina, limitado pelo backend."))));
