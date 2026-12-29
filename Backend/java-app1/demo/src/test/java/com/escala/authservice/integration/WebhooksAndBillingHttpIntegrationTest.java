@@ -1,5 +1,6 @@
 package com.escala.authservice.integration;
 
+import com.escala.authservice.entity.AiUsage;
 import com.escala.authservice.entity.Company;
 import com.escala.authservice.entity.User;
 import com.escala.authservice.repository.AiUsageRepository;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -149,18 +151,52 @@ class WebhooksAndBillingHttpIntegrationTest extends AbstractHttpIntegrationTest 
         @Test
         @DisplayName("responde sugestao e registra uso de IA quando autenticado e o segredo e valido")
         void acceptsValidSecret() {
-            TenantFixture fixture = persistTenantFixture("empresa-a");
-            User colab = persistUser(fixture.company(), "colab@empresa-a.test", "colab-a", "USER");
-            persistEmployee(fixture.company(), colab, colab.getEmail(), "Colaborador");
-            String token = login("owner@empresa-a.test", "empresa-a");
-
-            HttpResult result = send("POST", "/api/v1/webhooks/chatbot", token, message(),
-                    Map.of("X-Webhook-Secret", CHATBOT_SECRET));
+            HttpResult result = askChatbot("TRIAL", OffsetDateTime.now().plusDays(1), 0);
 
             assertThat(result.status()).isEqualTo(200);
             assertThat(result.json().get("status").asString()).isEqualTo("success");
             assertThat(result.json().get("action").asString()).isEqualTo("SUGGEST_REPLACEMENT");
             assertThat(aiUsageRepository.count()).isEqualTo(1);
+        }
+
+        /** Colaborador valido pergunta ao chatbot numa empresa com o plano, o trial e o consumo informados. */
+        private HttpResult askChatbot(String planType, OffsetDateTime trialExpiresAt, int creditsUsed) {
+            TenantFixture fixture = persistTenantFixture("empresa-a");
+            Company company = fixture.company();
+            company.setPlanType(planType);
+            company.setTrialExpiresAt(trialExpiresAt);
+            companyRepository.saveAndFlush(company);
+            User colab = persistUser(company, "colab@empresa-a.test", "colab-a", "USER");
+            persistEmployee(company, colab, colab.getEmail(), "Colaborador");
+            for (int i = 0; i < creditsUsed; i++) {
+                aiUsageRepository.saveAndFlush(AiUsage.builder()
+                        .user(colab).company(company).feature("SEED").usedAt(OffsetDateTime.now())
+                        .creditsConsumed(1).promptRef("seed").build());
+            }
+            return send("POST", "/api/v1/webhooks/chatbot", login("owner@empresa-a.test", "empresa-a"), message(),
+                    Map.of("X-Webhook-Secret", CHATBOT_SECRET));
+        }
+
+        @Test
+        @DisplayName("plano sem IA e rejeitado e nao registra uso")
+        void rejectsPlanWithoutAi() {
+            assertThat(askChatbot("FREE", null, 0).status()).isEqualTo(409);
+            assertThat(aiUsageRepository.count()).isZero();
+        }
+
+        @Test
+        @DisplayName("trial vencido e rejeitado e nao registra uso")
+        void rejectsExpiredTrial() {
+            assertThat(askChatbot("TRIAL", OffsetDateTime.now().minusMinutes(1), 0).status()).isEqualTo(409);
+            assertThat(aiUsageRepository.count()).isZero();
+        }
+
+        @Test
+        @DisplayName("creditos do mes esgotados rejeitam a chamada")
+        void rejectsWhenMonthlyCreditsAreExhausted() {
+            // TRIAL permite 20 creditos/mes.
+            assertThat(askChatbot("TRIAL", OffsetDateTime.now().plusDays(1), 20).status()).isEqualTo(409);
+            assertThat(aiUsageRepository.count()).isEqualTo(20);
         }
     }
 
