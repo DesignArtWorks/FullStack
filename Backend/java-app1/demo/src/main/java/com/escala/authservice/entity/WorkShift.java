@@ -16,6 +16,7 @@ import java.time.LocalTime;
 import java.time.OffsetDateTime;
 
 @Entity
+@org.hibernate.annotations.Filter(name = "tenantFilter", condition = "company_id = :tenantId")
 @Table(
         name = "work_shifts",
         indexes = {
@@ -31,6 +32,11 @@ public class WorkShift {
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     @GeneratedValue
     private UUID id;
+
+    /** Empresa gravada na criacao; nao acompanha mudancas posteriores. */
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "company_id", nullable = false, updatable = false)
+    private Company company;
 
     @ManyToOne(optional = false)
     private Employee employee;
@@ -86,4 +92,11 @@ public class WorkShift {
     @EqualsAndHashCode.Exclude
     @Column(insertable = false, updatable = false)
     private OffsetDateTime changedAt;
+
+    @PrePersist
+    void deriveCompany() {
+        if (company == null && employee != null) {
+            company = employee.getCompany();
+        }
+    }
 }

@@ -55,7 +55,8 @@ Isso foi introduzido porque o frontend estava tentando chamar o backend e o Stra
 - `application.yml` nao deve mais conter fallback versionado para `JWT_SECRET`, `STRAPI_BASE_URL`, banco ou Redis
 - credenciais JWT e integracoes externas ficam fora da imagem
 - o backend expoe `GET /actuator/health` para readiness local
-- `SPRING_PROFILES_ACTIVE=development` e o profile que preserva `ddl-auto=update`; fora dele a regra padrao e `validate` + Flyway
+- `DB_USER` e o usuario de execucao, sujeito a RLS; `DB_MIGRATION_USER` e o dono das tabelas e serve somente ao Flyway. Atualizacao de banco local existente: [ADR-010](adr-010-rls-isolamento-tenant.md)
+- todos os profiles usam `ddl-auto=validate` + Flyway
 
 ### Redis
 
@@ -135,3 +136,27 @@ A antiga senha única não configura este manifesto. Antes da transição, drena
 - O Strapi permanece como fonte editorial; dados transacionais seguem no backend Java
 - O `.env` local do backend pode existir em desenvolvimento, mas o valor real de `JWT_SECRET` deve ser rotacionado e retirado do Git antes de homolog/producao
 - Nenhuma aplicacao Strapi deve existir diretamente em `Backend/`; o unico CMS suportado e `Backend/cms-strapi`
+
+## Dados de demonstração do Spring Boot (#188)
+
+O padrão é iniciar sem exemplos. O Flyway mantém o catálogo de papéis e o gatilho de capacidade sem criar contas ou empresas. Para uma base descartável local, use apenas o perfil ativo `development` e defina `APPLICATION_SEED_ENABLED=true` no processo do backend durante a primeira inicialização. Depois desligue a opção. O Compose de produção fixa a opção em falso.
+
+As seis contas só são criadas se a empresa de demonstração ainda não existir. Para entrar com uma delas, injete no processo Java a variável individual `APPLICATION_SEED_PASSWORDS_<ALIAS>` antes da criação. Os aliases são ADMIN, FUNCIONARIO, DIR, GER, COORD e SUP. Use valores únicos com pelo menos oito caracteres e até 72 bytes UTF-8. Não versione, imprima ou compartilhe senhas. Sem valor, o backend gera um valor aleatório individual que não é exibido. Apenas hashes BCrypt são armazenados. Reiniciar não redefine credenciais nem completa uma empresa existente.
+
+O administrador global do Escala usa o papel `SYSTEM_ADMIN`. Seu provisionamento deve ser separado, autorizado e auditado, com identidade própria registrada no banco da aplicação. O seed não concede esse papel. A conta técnica do PostgreSQL possui credenciais independentes e não confere permissões no Escala.
+
+Fora do desenvolvimento exclusivo, `DEMO_ACCOUNT_PRESENT` bloqueia a inicialização se o tenant reservado contiver uma das contas conhecidas. Isole a base, preserve backup e investigue antes de qualquer saneamento. Não altere o perfil para contornar a proteção. O bloqueio não identifica contas renomeadas. Nunca copie bases locais para homologação ou produção.
+
+Em banco vazio com usuário técnico sem permissão de criar extensões, prepare `pgcrypto` antes de iniciar o Flyway. A migração V2026070101 já exige a extensão. No ensaio descartável, o Flyway usa o dono da base de teste. O Spring executa consultas com outro papel, sem privilégios de proprietário e sujeito a RLS.
+
+### Atualização da #188 sobre a #199
+
+A partir da reconciliação do PR #201, bases de develop com V2026122850 e V2026122851 recebem V2026122852 normalmente. A migração atualiza a função usada pelo gatilho adiado da #199. A cobertura é avaliada no commit por empresa, setor, dia e janela ativa. Um turno de outro horário não supre o mínimo da janela de origem.
+
+A versão experimental V2026122801 do Draft foi retirada antes da integração. Para repetir o ensaio, use uma nova base descartável. Se essa versão aparecer no histórico de uma base com dados a preservar, interrompa a atualização e planeje uma migração assistida em cópia isolada. Não apague dados nem use repair para ocultar a divergência.
+
+### Isolamento e dados de demonstração (#181)
+
+A versão V2026122852 de develop pertence à #188. O PR #203 passa a aplicar V2026122854 para os vínculos por empresa e V2026122855 para as políticas. Se a base já recebeu uma versão experimental do #203 com números anteriores, interrompa a atualização e preserve o histórico. Valide uma restauração em cópia isolada antes de prosseguir. Não use repair para ocultar diferenças de checksum.
+
+Siga a [ADR-010](adr-010-rls-isolamento-tenant.md) para separar o dono das tabelas do usuário de execução. O guard da #188 verifica apenas a existência das contas reservadas, mesmo sem login na inicialização. O seed local abre o escopo antes da transação. Ambos encerram esse acesso ao terminar, inclusive em erro. O usuário de execução permanece sujeito a RLS.

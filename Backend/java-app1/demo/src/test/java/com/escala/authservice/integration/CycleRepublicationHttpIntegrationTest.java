@@ -279,9 +279,9 @@ class CycleRepublicationHttpIntegrationTest extends AbstractCyclePublicationInte
         changes.put("turno alterado   ", () -> move(active(ana).getFirst(), month.plusMonths(1).atDay(10)));
         changes.put("troca aberta ou decidida", () -> swapRepository.saveAndFlush(ShiftSwapRequest.builder()
                 .requester(ana).originalShift(active(ana).getFirst()).status(SwapStatus.PENDING).build()));
-        changes.put("falta registrada", () -> jdbcTemplate.update(
-                "insert into absences (id, employee_id, absence_date) values (gen_random_uuid(), ?, ?)",
-                ana.getId(), monday));
+        changes.put("falta registrada", () -> ownerJdbc().update(
+                "insert into absences (id, employee_id, company_id, absence_date) values (gen_random_uuid(), ?, ?, ?)",
+                ana.getId(), company.getId(), monday));
         changes.put("ponto registrado", () -> {
             clock.setTo(monday.atTime(6, 0));
             punch(ana, monday);
@@ -302,9 +302,9 @@ class CycleRepublicationHttpIntegrationTest extends AbstractCyclePublicationInte
                     .isEqualTo("PUBLICADO");
             post("/archive", cycle);
             assertThat(undo(token, cycle).status()).isEqualTo(409);
-            jdbcTemplate.update("delete from shift_swap_requests");
-            jdbcTemplate.update("delete from absences");
-            jdbcTemplate.update("delete from work_shifts");
+            ownerJdbc().update("delete from shift_swap_requests");
+            ownerJdbc().update("delete from absences");
+            ownerJdbc().update("delete from work_shifts");
         });
     }
 

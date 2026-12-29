@@ -68,7 +68,7 @@ abstract class AbstractCyclePublicationIntegrationTest extends AbstractHttpInteg
     @BeforeEach
     void seed() {
         clock.reset();
-        jdbcTemplate.execute("TRUNCATE TABLE audit_logs, operational_capacities RESTART IDENTITY CASCADE");
+        ownerJdbc().execute("TRUNCATE TABLE audit_logs, operational_capacities RESTART IDENTITY CASCADE");
         company = persistTenantFixture("empresa-a").company();
         ana = person(company, "ana");
         bia = person(company, "bia");

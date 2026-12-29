@@ -19,9 +19,12 @@ class PlanStateFreshnessIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
-    /** Executa em outra thread, fora da transacao do teste, para commitar de imediato. */
+    /**
+     * Executa em outra thread, fora da transacao do teste, para commitar de imediato. Usa a conexao do dono
+     * porque a nova thread nao tem escopo de empresa e o RLS esconderia a linha.
+     */
     private void commitConcurrently(String sql, Object id) {
-        CompletableFuture.runAsync(() -> jdbcTemplate.update(sql, id)).join();
+        assertThat(CompletableFuture.supplyAsync(() -> ownerJdbc().update(sql, id)).join()).isEqualTo(1);
     }
 
     @Test
