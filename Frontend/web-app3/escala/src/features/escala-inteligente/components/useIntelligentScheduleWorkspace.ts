@@ -15,8 +15,21 @@ import {
   AssignmentDraft,
   EditingCell,
   buildAssignmentDraftMap,
+  timeWindowError,
+  toTimeInput,
 } from './workspace.helpers';
 import type { WorkspaceProps } from './workspace.helpers';
+
+function assignmentFingerprint(assignment: AssignmentDraft) {
+  return [
+    assignment.employeeId,
+    assignment.date,
+    assignment.legendCode,
+    assignment.modality,
+    assignment.startTime,
+    assignment.endTime,
+  ].join('|');
+}
 
 export function useIntelligentScheduleWorkspace({
   year,
@@ -40,6 +53,11 @@ export function useIntelligentScheduleWorkspace({
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const [cellLegendCode, setCellLegendCode] = useState<string>('');
   const [cellModality, setCellModality] = useState<'PRESENCIAL' | 'REMOTO'>('PRESENCIAL');
+  const [cellStartTime, setCellStartTime] = useState('');
+  const [cellEndTime, setCellEndTime] = useState('');
+  const [defaultStartTime, setDefaultStartTime] = useState(toTimeInput(cycle?.defaultStartTime));
+  const [defaultEndTime, setDefaultEndTime] = useState(toTimeInput(cycle?.defaultEndTime));
+  const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
   const [assignmentDrafts, setAssignmentDrafts] = useState<Record<string, AssignmentDraft>>(() =>
     buildAssignmentDraftMap(assignments)
   );
@@ -84,8 +102,8 @@ export function useIntelligentScheduleWorkspace({
 
   const initialAssignmentFingerprint = useMemo(
     () =>
-      assignments
-        .map((assignment) => `${assignment.employeeId}|${assignment.date}|${assignment.legendCode}|${assignment.modality}`)
+      Object.values(buildAssignmentDraftMap(assignments))
+        .map(assignmentFingerprint)
         .sort()
         .join('||'),
     [assignments]
@@ -94,13 +112,16 @@ export function useIntelligentScheduleWorkspace({
   const draftAssignmentFingerprint = useMemo(
     () =>
       draftAssignmentsList
-        .map((assignment) => `${assignment.employeeId}|${assignment.date}|${assignment.legendCode}|${assignment.modality}`)
+        .map(assignmentFingerprint)
         .sort()
         .join('||'),
     [draftAssignmentsList]
   );
 
-  const hasPendingAssignmentChanges = initialAssignmentFingerprint !== draftAssignmentFingerprint;
+  const hasPendingAssignmentChanges =
+    initialAssignmentFingerprint !== draftAssignmentFingerprint ||
+    defaultStartTime !== toTimeInput(cycle?.defaultStartTime) ||
+    defaultEndTime !== toTimeInput(cycle?.defaultEndTime);
 
   const holidayCountInMonth = monthCalendar?.days.filter((day) => day.holiday).length ?? 0;
   const workedLegend = preferredLegendByImpact(legends, 'WORKED');
@@ -131,7 +152,7 @@ export function useIntelligentScheduleWorkspace({
       if (
         before &&
         after &&
-        (before.legendCode !== after.legendCode || before.modality !== after.modality)
+        assignmentFingerprint(before) !== assignmentFingerprint(after)
       ) {
         changes.push({ key, type: 'updated', before, after });
       }
@@ -180,12 +201,30 @@ export function useIntelligentScheduleWorkspace({
     });
     setCellLegendCode(currentAssignment?.legendCode ?? legends[0]?.code ?? '');
     setCellModality(currentAssignment?.modality ?? 'PRESENCIAL');
+    setCellStartTime(currentAssignment?.startTime ?? '');
+    setCellEndTime(currentAssignment?.endTime ?? '');
   }
 
   function closeCellEditor() {
     setEditingCell(null);
     setCellLegendCode('');
     setCellModality('PRESENCIAL');
+    setCellStartTime('');
+    setCellEndTime('');
+  }
+
+  const isWorkedLegend = (code: string) => legends.find((legend) => legend.code === code)?.impact === 'WORKED';
+  const cellIsWorked = isWorkedLegend(cellLegendCode);
+
+  /** Devolve o horario da celula, ou null quando ele e invalido. */
+  function readCellTimes() {
+    if (!cellIsWorked) return { startTime: '', endTime: '' };
+    const error = timeWindowError(cellStartTime, cellEndTime);
+    if (error) {
+      toast.error(error);
+      return null;
+    }
+    return { startTime: cellStartTime, endTime: cellEndTime };
   }
 
   function saveCellAssignment() {
@@ -193,6 +232,8 @@ export function useIntelligentScheduleWorkspace({
       toast.error('Selecione uma legenda para a atribuicao.');
       return;
     }
+    const times = readCellTimes();
+    if (!times) return;
 
     setAssignmentDrafts((current) => ({
       ...current,
@@ -202,6 +243,7 @@ export function useIntelligentScheduleWorkspace({
         date: editingCell.date,
         legendCode: cellLegendCode,
         modality: cellModality,
+        ...times,
       },
     }));
     closeCellEditor();
@@ -212,6 +254,8 @@ export function useIntelligentScheduleWorkspace({
       toast.error('Selecione uma legenda para preencher a semana.');
       return;
     }
+    const times = readCellTimes();
+    if (!times) return;
 
     const weekStart = startOfWeek(parseISO(editingCell.date), { weekStartsOn: 1 });
     const weekEnd = endOfWeek(parseISO(editingCell.date), { weekStartsOn: 1 });
@@ -229,6 +273,7 @@ export function useIntelligentScheduleWorkspace({
           date: day.date,
           legendCode: cellLegendCode,
           modality: cellModality,
+          ...times,
         };
       });
       return nextDrafts;
@@ -285,6 +330,8 @@ export function useIntelligentScheduleWorkspace({
             date: draft.date,
             legendCode: draft.legendCode,
             modality: draft.modality,
+            startTime: draft.startTime,
+            endTime: draft.endTime,
           };
         });
 
@@ -344,6 +391,8 @@ export function useIntelligentScheduleWorkspace({
           date: day.date,
           legendCode: legend.code,
           modality,
+          startTime: '',
+          endTime: '',
         };
       });
 
@@ -356,12 +405,22 @@ export function useIntelligentScheduleWorkspace({
   async function handleSaveAssignments() {
     if (!cycleId) return;
 
+    const defaultTimeError = timeWindowError(defaultStartTime, defaultEndTime);
+    if (defaultTimeError) {
+      toast.error(`Horario padrao: ${defaultTimeError}`);
+      return;
+    }
+
     const payload: ReplaceScheduleCycleAssignmentsInput = {
+      defaultStartTime: defaultStartTime || undefined,
+      defaultEndTime: defaultEndTime || undefined,
       assignments: draftAssignmentsList.map((assignment) => ({
         employeeId: assignment.employeeId,
         date: assignment.date,
         legendCode: assignment.legendCode,
         modality: assignment.modality,
+        startTime: assignment.startTime || undefined,
+        endTime: assignment.endTime || undefined,
       })),
     };
 
@@ -410,13 +469,24 @@ export function useIntelligentScheduleWorkspace({
 
   async function handlePublishCycle() {
     if (!cycleId) return;
+    setConfirmPublishOpen(false);
     await runAction('publish-cycle', async () => {
       const published = await publishSchedulingCycle(cycleId);
       if (!published) {
         toast.error('Nao foi possivel publicar o ciclo.');
         return;
       }
-      toast.success('Ciclo publicado.');
+      const result = published.publication;
+      toast.success('Ciclo publicado.', {
+        description: result
+          ? [
+              `${result.createdShifts} turnos gravados`,
+              `${result.cancelledShifts} substituidos`,
+              `${result.cancelledSwaps} trocas desfeitas`,
+              ...(result.keptSwaps > 0 ? [`${result.keptSwaps} trocas mantidas por ja terem um dia cumprido`] : []),
+            ].join(', ')
+          : undefined,
+      });
       router.refresh();
     });
   }
@@ -509,6 +579,17 @@ export function useIntelligentScheduleWorkspace({
     setCellLegendCode,
     cellModality,
     setCellModality,
+    cellIsWorked,
+    cellStartTime,
+    setCellStartTime,
+    cellEndTime,
+    setCellEndTime,
+    defaultStartTime,
+    setDefaultStartTime,
+    defaultEndTime,
+    setDefaultEndTime,
+    confirmPublishOpen,
+    setConfirmPublishOpen,
     assignmentDrafts,
     setAssignmentDrafts,
     copyFromEmployeeId,

@@ -83,6 +83,14 @@ createServer(async (request, response) => {
     return json(response, 200, [{ id: `swap-${tenant}`, status: 'PENDING', tenant }], { 'x-correlation-id': correlationId });
   }
 
+  if (request.method === 'GET' && url.pathname === '/api/v1/escala/me') {
+    if (!tenant) return json(response, 401, { code: 'AUTHENTICATION_REQUIRED' }, { 'x-correlation-id': correlationId });
+    return json(response, 200, [{
+      id: `shift-${tenant}`, shiftDate: url.searchParams.get('inicio'), startTime: '08:00:00', endTime: '17:00:00',
+      workMode: 'PRESENCIAL', status: 'SCHEDULED', employee: { id: `employee-${tenant}`, fullName: `Pessoa ${tenant}` },
+    }], { 'x-correlation-id': correlationId });
+  }
+
   if (request.method === 'GET' && url.pathname === '/api/v1/scheduling/cycles') {
     if (!tenant) return json(response, 401, { code: 'AUTHENTICATION_REQUIRED' }, { 'x-correlation-id': correlationId });
     return json(response, 200, [{ id: `cycle-${tenant}`, year: 2026, month: 7, status: 'RASCUNHO', tenant }], { 'x-correlation-id': correlationId });

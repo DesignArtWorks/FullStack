@@ -7,3 +7,5 @@ O objetivo é impedir que a inicialização automática crie empresas e contas d
 Wemerson esclareceu nesta conversa que os seis usuários servem exclusivamente ao desenvolvimento local. Em seguida confirmou identidades e credenciais distintas e precisou que “root” designa a conta da aplicação com permissão geral. O usuário PostgreSQL é independente. A #188 não inclui criação de administrador, cadastro público privilegiado, alteração de permissões ou troca de senha. A decisão de implementação para a demonstração é aceitar senhas individuais opcionais por ambiente e gerar valores aleatórios não divulgados na ausência delas.
 
 Na retomada, Wemerson aprovou corrigir e testar os três apontamentos do Bugbot no Draft #201. Manter o PR em Draft, sem integração. O provisionamento do administrador global foi separado na #202, filha confirmada da #99, sem criar contas reais.
+
+Wemerson solicitou atualizar a branch do PR #201 com develop, reconciliar #188 e #199, corrigir as duas regressões, testar e acompanhar a CI. Apenas a branch do Draft recebe develop. O PR permanece aberto sem integração em develop ou main e a #136 continua isolada.

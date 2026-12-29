@@ -46,8 +46,16 @@ class StructuralSeedMigrationIntegrationTest {
                 values (gen_random_uuid(),true,1,'08:00','17:00',1,?,?,'SECTOR')
                 """, company, sector);
 
-        Flyway flyway = Flyway.configure().dataSource(source).load();
-        flyway.migrate();
+        // Reproduce the develop migration order, including the deferred trigger from #199.
+        Flyway.configure().dataSource(source).target("2026122851").load().migrate();
+        assertThat(db.queryForObject("select count(*) from roles", Integer.class)).isOne();
+        Flyway flyway = Flyway.configure().dataSource(source).target("2026122852").load();
+        assertThat(flyway.migrate().migrationsExecuted).isOne();
+        assertThat(db.queryForObject("""
+                select count(*) from pg_trigger
+                where tgrelid='work_shifts'::regclass and tgname='trg_check_operational_capacity'
+                  and tgdeferrable and tginitdeferred
+                """, Integer.class)).isOne();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         assertThat(db.queryForObject("select id from roles where name='ADMIN'", UUID.class)).isEqualTo(role);
         assertThat(db.queryForObject("select count(*) from roles", Integer.class)).isEqualTo(10);

@@ -23,7 +23,25 @@ async function getAuthHeaders(options?: RequestOptions) {
   return headers;
 }
 
-async function getRequestHeaders(url: string, options?: RequestOptions) {
+function isBffUrl(url: string) {
+  return url.startsWith('/api/server/') || url.startsWith('/api/bff/');
+}
+
+/**
+ * O BFF so autentica pelo cookie do NextAuth (ADR-008) e ignora Authorization.
+ * Na renderizacao no servidor o cookie da requisicao original precisa ser repassado;
+ * ele so acompanha caminhos relativos do BFF, resolvidos para a propria aplicacao.
+ */
+async function getServerCookieHeaders(): Promise<Record<string, string>> {
+  const { cookies } = await import('next/headers');
+  const cookie = (await cookies()).toString();
+  return cookie ? { Cookie: cookie } : {};
+}
+
+async function getRequestHeaders(url: string, options?: RequestOptions): Promise<Record<string, string>> {
+  if (typeof window === 'undefined' && isBffUrl(url) && options?.authToken) {
+    return getServerCookieHeaders();
+  }
   // Se for uma chamada client-side para /api/server ou /api/bff, o browser envia os cookies automaticamente.
   // Se for uma chamada server-side (ou se um token for explicitamente passado), precisamos do header.
   if (

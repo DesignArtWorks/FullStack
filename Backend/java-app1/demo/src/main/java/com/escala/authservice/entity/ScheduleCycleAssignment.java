@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Entity
@@ -64,6 +65,11 @@ public class ScheduleCycleAssignment {
 
     @Column(nullable = false)
     private long plannedMinutes;
+
+    /** Ajuste do dia. Quando nulo, vale o horario padrao do ciclo. */
+    private LocalTime startTime;
+
+    private LocalTime endTime;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

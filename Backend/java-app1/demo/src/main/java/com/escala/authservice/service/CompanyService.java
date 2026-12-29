@@ -2,8 +2,10 @@ package com.escala.authservice.service;
 
 import com.escala.authservice.dto.CompanyRequest;
 import com.escala.authservice.entity.Company;
+import com.escala.authservice.entity.User;
 import com.escala.authservice.repository.CompanyRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
@@ -17,6 +19,7 @@ public class CompanyService {
 
     private final CompanyRepository companyRepository;
     private final com.escala.authservice.core.company.port.in.CompanyUseCase companyUseCase;
+    private final PolicyService policyService;
 
     public List<Company> list() {
         return companyRepository.findAll();
@@ -75,7 +78,17 @@ public class CompanyService {
         return companyRepository.findById(savedDomain.getId()).orElseThrow();
     }
 
-    public Company update(UUID id, CompanyRequest request) {
+    /** Edicao pedida por um usuario: plano e trial so mudam por SYSTEM_ADMIN ou pelo fluxo de cobranca. */
+    public Company update(User requester, UUID id, CompanyRequest request) {
+        boolean changesCommercialTerms = request.getPlanType() != null || request.getTrialExpiresAt() != null;
+        if (changesCommercialTerms && !policyService.isSystemAdmin(requester)) {
+            throw new AccessDeniedException("Plano e trial nao podem ser alterados pela empresa");
+        }
+        return update(id, request);
+    }
+
+    /** Uso interno (cadastro): aplica plano e trial sem checar quem pediu. Nao expor em controller. */
+    Company update(UUID id, CompanyRequest request) {
         Company company = findById(id);
         
         String cleanCnpj = validateAndCleanCnpj(request.getCnpj());

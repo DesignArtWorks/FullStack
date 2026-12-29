@@ -50,3 +50,23 @@ A revisão de FR-06 substitui a decisão inicial de manter BEFORE. Reproduzir em
 - CON-09 permanece pendente de revisão e integração via PR. Sem autorização para merge.
 
 Ajuste de versão ainda não integrada. A mudança de checksum requer recriar apenas os bancos descartáveis de ensaio que já aplicaram a versão inicial. Se houver aplicação em base persistente, interromper a adoção e preparar migração adicional sem apagar dados ou mascarar o histórico. A verificação opera por instrução e não serializa alterações em transações concorrentes. Falha de capacidade deve reverter a instrução. Para rollback da entrega, corrigir por PR sem reativar seed por omissão.
+
+## Reconciliação com develop 697df17
+
+O conflito de DataInitializer resulta da remoção do DDL nas duas branches. Manter o runner restrito da #188. A migração V2026122801 existiu somente no Draft e nos ensaios descartáveis. Substituí-la por V2026122852 após V2026122850 e V2026122851, substituindo somente a função do gatilho existente e instalando os papéis estruturais. O gatilho de restrição de #199 permanece único e adiado. O resultado no commit prevalece sobre valores NEW intermediários. Testar CapacityTriggerIntegrationTest, StructuralSeedMigrationIntegrationTest e CycleShiftPublicationHttpIntegrationTest. Reaplicar o Constitution Check, com CON-03, CON-04 e CON-08 em validação e CON-09 pendente. Não editar versões aplicadas em develop, executar repair ou tocar em bases locais.
+
+A decisão vigente de FR-07 substitui os desenhos de gatilho anteriores. A janela contém o turno inteiro, inclusive as extremidades. Uma linha SCHEDULED ou WORKED na mesma janela preserva a contribuição se for o mesmo turno ou o substituto do mesmo funcionário. Fora disso, conferir o mínimo na janela de origem contra o resultado final da transação. Não há nova garantia de serialização de transações independentes.
+
+## Constitution Check da reconciliação
+
+| ID | Resultado | Evidência |
+|---|---|---|
+| CON-01 | PASS | Spring e Flyway mantêm a autoridade sobre a estrutura. |
+| CON-02 | PASS | Ajuste restrito à persistência e testes. |
+| CON-03 | PASS | Filtros por empresa e setor validados com regra de outra empresa. |
+| CON-04 | PASS | Testes das janelas e do estado final no commit. |
+| CON-05 | PASS | Rollback da transação inválida e preservação de dados no upgrade. |
+| CON-06 | PASS | Teste HTTP do ciclo mantém 409 para redução inválida. |
+| CON-07 | N/A | Sem mudança de interface. |
+| CON-08 | Em validação | Resultados locais no ledger e CI do Draft. |
+| CON-09 | Pendente | Atualização somente no sentido de develop para o Draft, sem integrar o PR. |

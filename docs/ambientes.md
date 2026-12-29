@@ -147,3 +147,9 @@ O administrador global do Escala usa o papel `SYSTEM_ADMIN`. Seu provisionamento
 Fora do desenvolvimento exclusivo, `DEMO_ACCOUNT_PRESENT` bloqueia a inicialização se o tenant reservado contiver uma das contas conhecidas. Isole a base, preserve backup e investigue antes de qualquer saneamento. Não altere o perfil para contornar a proteção. O bloqueio não identifica contas renomeadas. Nunca copie bases locais para homologação ou produção.
 
 Em banco vazio com usuário técnico sem permissão de criar extensões, prepare `pgcrypto` antes de iniciar o Flyway. A migração V2026070101 já exige a extensão. O ensaio descartável usa um operador separado para essa preparação e concede ao usuário de migração apenas uso e criação no schema público, sem superusuário.
+
+### Atualização da #188 sobre a #199
+
+A partir da reconciliação do PR #201, bases de develop com V2026122850 e V2026122851 recebem V2026122852 normalmente. A migração atualiza a função usada pelo gatilho adiado da #199. A cobertura é avaliada no commit por empresa, setor, dia e janela ativa. Um turno de outro horário não supre o mínimo da janela de origem.
+
+A versão experimental V2026122801 do Draft foi retirada antes da integração. Para repetir o ensaio, use uma nova base descartável. Se essa versão aparecer no histórico de uma base com dados a preservar, interrompa a atualização e planeje uma migração assistida em cópia isolada. Não apague dados nem use repair para ocultar a divergência.

@@ -59,7 +59,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(TransactionSystemException.class)
     public ResponseEntity<ApiError> handleTransactionSystem(TransactionSystemException ex, HttpServletRequest request) {
         Throwable root = ex.getMostSpecificCause();
-        if (root instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState())) {
+        if (root instanceof java.sql.SQLException sql && ("23505".equals(sql.getSQLState()) || "23514".equals(sql.getSQLState()))) {
             return error(HttpStatus.CONFLICT, "DATA_CONFLICT",
                     "A operacao conflita com um registro existente. Atualize a tela e tente novamente.", ex, request, false);
         }

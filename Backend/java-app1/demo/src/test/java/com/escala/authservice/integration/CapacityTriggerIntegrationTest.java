@@ -8,6 +8,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.support.JdbcTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -26,6 +28,7 @@ class CapacityTriggerIntegrationTest {
     private final UUID sector = UUID.randomUUID();
     private final UUID shift = UUID.randomUUID();
     private JdbcTemplate db;
+    private TransactionTemplate transaction;
 
     @BeforeEach
     void prepare() {
@@ -33,6 +36,7 @@ class CapacityTriggerIntegrationTest {
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         Flyway.configure().dataSource(source).load().migrate();
         db = new JdbcTemplate(source);
+        transaction = new TransactionTemplate(new JdbcTransactionManager(source));
         db.update("insert into companies (id,active,name,slug) values (?,true,'Fixture',?)",
                 company, company.toString());
         db.update("insert into sectors (id,company_id,name) values (?,?,'Fixture')", sector, company);
@@ -138,5 +142,44 @@ class CapacityTriggerIntegrationTest {
         rule(true, 3);
         assertThat(db.update("update work_shifts set status='SCHEDULED' where id=?", shift)).isOne();
         assertThat(db.update("update work_shifts set notes='edit' where id=?", shift)).isOne();
+    }
+
+    @Test
+    void replacementCanRestoreCoverageBeforeCommit() {
+        schedule(shift, "SCHEDULED");
+        rule(true, 1);
+        transaction.executeWithoutResult(status -> {
+            db.update("delete from work_shifts where id=?", shift);
+            schedule(UUID.randomUUID(), "WORKED");
+        });
+        assertThat(db.queryForObject("select count(*) from work_shifts where id=?", Integer.class, shift)).isZero();
+    }
+
+    @Test
+    void finalWindowWinsOverIntermediateEdit() {
+        schedule(shift, "SCHEDULED");
+        rule(true, 1);
+        transaction.executeWithoutResult(status -> {
+            db.update("update work_shifts set end_time='18:00' where id=?", shift);
+            db.update("update work_shifts set end_time='17:00' where id=?", shift);
+        });
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+            db.update("update work_shifts set notes='edit' where id=?", shift);
+            db.update("update work_shifts set end_time='18:00' where id=?", shift);
+        })).isInstanceOf(DataAccessException.class).hasMessageContaining("Capacidade minima");
+        assertThat(db.queryForObject("select end_time='17:00' from work_shifts where id=?", Boolean.class, shift))
+                .isTrue();
+    }
+
+    @Test
+    void overlappingWindowsHaveIndependentMinimums() {
+        schedule(shift, "SCHEDULED");
+        rule(true, 1);
+        db.update("""
+                insert into operational_capacities
+                (id,active,day_of_week,start_time,end_time,min_employees_required,company_id,target_id,target_type)
+                values (gen_random_uuid(),true,1,'07:00','19:00',1,?,?,'SECTOR')
+                """, company, sector);
+        blocked("update work_shifts set start_time='07:30' where id=?", shift);
     }
 }
