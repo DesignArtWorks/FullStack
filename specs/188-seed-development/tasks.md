@@ -28,4 +28,13 @@ Risco residual de bases copiadas com identificadores alterados e de função leg
 A primeira execução de CapacityTriggerIntegrationTest reproduziu os sete casos iniciais no gatilho anterior (uma falha e seis erros). Após o ajuste em V2026122801, nove casos passaram, incluindo isolamento por empresa e janela e recuperação de cobertura. A suíte Maven com Java 25 e perfil integration passou com 235 testes sem skips, incluindo StructuralSeedMigrationIntegrationTest. Os dez testes das duas classes passaram também em cópia descartável combinada com develop 9e7e99d. Os 30 testes Python e check_compose_exposure.py passaram. Sem mudanças em serviços locais. O provisionamento separado está na [#202](https://github.com/DesignArtWorks/FullStack/issues/202), filha da #99.
 
 O ensaio seed-profiles.py repetiu os onze cenários Docker de T003 e T005 com sucesso, incluindo health e Swagger/OpenAPI. A validação remota da revisão e o aceite do PR continuam separados.
-- [ ] T007 FR-07 → validar reconciliação com #199 e duas regressões de janela, registrar testes e CI do Draft.
+- [x] T007 FR-07 → validar reconciliação com #199 e duas regressões de janela, registrar testes locais do Draft.
+
+### T007 · FR-07 · fea324c7b0bbbb0d24de3619c8ad3aaa2da65acc
+
+A atualização da branch do PR #201 com develop 697df17 reproduziu 2 falhas em 10 testes antes da correção. A troca de janela e a cobertura indevida por turno de outro horário passaram após V2026122852. Nenhuma modificação em V2026122850 ou V2026122851.
+
+- 27 testes focados com PostgreSQL 16, incluindo publicação por HTTP, substituição no commit, rollback, isolamento e janelas sobrepostas. Validado upgrade até V2026122851 seguido por uma única migração, reexecução sem mudanças e gatilho único adiado.
+- Maven Java 25 com perfil integration e clean package passou com 284 testes, zero falhas, erros ou skips. Os 27 testes focados fazem parte do total.
+- 30 testes Python e check_compose_exposure.py aprovados. Onze cenários de seed-profiles.py em Docker com PostgreSQL 17 e Redis TLS passaram incluindo banco vazio, reinícios, rejeição de demonstração fora de development e health/Swagger/OpenAPI.
+- CI remota vinculada ao [PR #201](https://github.com/DesignArtWorks/FullStack/pull/201/checks). A revisão e a integração em develop continuam pendentes. Riscos e recuperação em docs/ambientes.md e plan.md.
