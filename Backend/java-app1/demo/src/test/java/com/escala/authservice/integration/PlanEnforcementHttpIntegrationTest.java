@@ -1,7 +1,9 @@
 package com.escala.authservice.integration;
 
+import com.escala.authservice.entity.AiUsage;
 import com.escala.authservice.entity.Company;
 import com.escala.authservice.entity.Employee;
+import com.escala.authservice.entity.User;
 import com.escala.authservice.repository.AiUsageRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -127,6 +129,36 @@ class PlanEnforcementHttpIntegrationTest extends AbstractHttpIntegrationTest {
 
             assertThat(result.status()).isEqualTo(409);
             assertThat(aiUsageRepository.count()).isZero();
+        }
+
+        @Test
+        @DisplayName("uso desde a meia-noite do dia 1 conta no limite mensal de creditos")
+        void usageFromStartOfMonthCounts() {
+            OffsetDateTime startOfMonth = OffsetDateTime.now().withDayOfMonth(1).truncatedTo(ChronoUnit.DAYS);
+            User owner = userRepository.findByEmailAndCompanyId("owner@empresa-a.test", company.getId()).orElseThrow();
+            // TRIAL permite 20 creditos/mes.
+            for (int i = 0; i < 20; i++) {
+                aiUsageRepository.saveAndFlush(AiUsage.builder()
+                        .user(owner).company(company).feature("SEED").usedAt(startOfMonth)
+                        .creditsConsumed(1).promptRef("seed").build());
+            }
+
+            assertThat(askAi(OffsetDateTime.now().plusDays(1)).status()).isEqualTo(409);
+            assertThat(aiUsageRepository.count()).isEqualTo(20);
+        }
+
+        @Test
+        @DisplayName("uso do mes anterior nao conta no limite mensal de creditos")
+        void usageFromPreviousMonthDoesNotCount() {
+            OffsetDateTime previousMonth = OffsetDateTime.now().withDayOfMonth(1).truncatedTo(ChronoUnit.DAYS).minusSeconds(1);
+            User owner = userRepository.findByEmailAndCompanyId("owner@empresa-a.test", company.getId()).orElseThrow();
+            for (int i = 0; i < 20; i++) {
+                aiUsageRepository.saveAndFlush(AiUsage.builder()
+                        .user(owner).company(company).feature("SEED").usedAt(previousMonth)
+                        .creditsConsumed(1).promptRef("seed").build());
+            }
+
+            assertThat(askAi(OffsetDateTime.now().plusDays(1)).status()).isEqualTo(200);
         }
 
         @Test

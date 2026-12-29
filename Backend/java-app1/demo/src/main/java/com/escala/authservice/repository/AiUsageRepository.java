@@ -7,6 +7,6 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 public interface AiUsageRepository extends JpaRepository<AiUsage, UUID> {
-    long countByCompanyAndUsedAtAfter(Company company, OffsetDateTime since);
+    long countByCompanyAndUsedAtGreaterThanEqual(Company company, OffsetDateTime since);
     long countByUsedAtAfter(OffsetDateTime since);
 }
