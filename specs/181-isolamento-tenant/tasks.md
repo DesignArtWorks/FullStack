@@ -27,4 +27,11 @@
 
 Pendências: rotação da credencial `postgres.runtime` no inventário e medição de desempenho.
 
-- [ ] T007 FR-07 → conciliar #188, validar isolamento, testes, laboratório e CI.
+- [x] T007 FR-07 → conciliar #188, validar isolamento, testes, laboratório e CI.
+
+### T007 · FR-07 · 596cb29
+
+- Atualização da branch do [PR #203](https://github.com/DesignArtWorks/FullStack/pull/203) com develop 0697f81. Preservada V2026122852 da #188. As duas migrações inéditas da #181 passaram para V2026122854 e V2026122855. Versões experimentais anteriores exigem conferência do histórico antes de aplicar a mudança.
+- RED em PostgreSQL real. TenantRowLevelSecurityIntegrationTest.startupGuardSeesDemoWithoutLeakingSystemScope demonstrou que o guard original não rejeitava a base com conta reservada sob RLS. GREEN após limitar o acesso de sistema ao bloco de verificação e abrir o escopo do seed antes da transação. Consulta sem identidade volta a zero linhas após erro e a empresa autenticada só acessa suas linhas.
+- StructuralSeedMigrationIntegrationTest aplica as migrações após V2026122852 sobre dados existentes. CapacityTriggerIntegrationTest valida vínculos com empresa e preservação das regras de cobertura. Maven Java 25 com perfil integration e clean package aprovou 304 testes sem falhas, erros ou skips. Passaram também 30 testes Python e check_compose_exposure.py.
+- Onze cenários de scripts/security/seed-profiles.py em PostgreSQL 17 e Redis TLS descartáveis, com Spring em Docker e papéis separados. Health, Swagger e OpenAPI conforme o perfil. RLS ativo em users e companies, zero usuários visíveis sem escopo, seed idempotente e rejeição de bases com demonstração em homolog e production. Gitleaks histórico sem novas exceções. CI vinculada ao PR, integração pendente.
