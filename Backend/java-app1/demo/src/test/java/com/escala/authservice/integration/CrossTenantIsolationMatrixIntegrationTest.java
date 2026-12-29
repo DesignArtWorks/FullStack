@@ -8,6 +8,7 @@ import com.escala.authservice.entity.Project;
 import com.escala.authservice.entity.Sector;
 import com.escala.authservice.repository.ProjectRepository;
 import com.escala.authservice.repository.SectorRepository;
+import com.escala.authservice.security.TenantAccessScope;
 import com.escala.authservice.service.EmployeeService;
 import com.escala.authservice.service.OrganizationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -93,9 +94,11 @@ class CrossTenantIsolationMatrixIntegrationTest extends AbstractIntegrationTest 
                 tenantA.owner().getEmail(), projectB.getId()))
                 .isInstanceOf(NoSuchElementException.class);
 
-        assertThat(employeeRepository.findById(tenantB.employee().getId()).orElseThrow().isActive()).isTrue();
-        assertThat(sectorRepository.findById(sectorB.getId()).orElseThrow().getName()).isEqualTo("Operacao B");
-        assertThat(projectRepository.existsById(projectB.getId())).isTrue();
+        try (var ignored = TenantAccessScope.openSystemAccess()) {
+            assertThat(employeeRepository.findById(tenantB.employee().getId()).orElseThrow().isActive()).isTrue();
+            assertThat(sectorRepository.findById(sectorB.getId()).orElseThrow().getName()).isEqualTo("Operacao B");
+            assertThat(projectRepository.existsById(projectB.getId())).isTrue();
+        }
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.escala.authservice.entity.Role;
 import com.escala.authservice.entity.User;
 import com.escala.authservice.repository.UserRepository;
 import com.escala.authservice.security.AuthenticatedUserPrincipal;
+import com.escala.authservice.security.TenantAccessScope;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +24,8 @@ public class AuthoritativeIdentityService {
     private final UserRepository userRepository;
 
     public Optional<AuthenticatedUserPrincipal> resolveActiveIdentity(UUID userId) {
-        return userRepository.findById(userId)
+        // The tenant is only known after this lookup.
+        return TenantAccessScope.callAsSystem(() -> userRepository.findById(userId))
                 .filter(this::isEligibleForAuthentication)
                 .map(this::toPrincipal);
     }

@@ -11,7 +11,8 @@ COMPOSE = ".env.compose.example"
 # Inventory ID -> variable name. These are declarations, never assigned values.
 TEMPLATES = {
     "Backend/java-app1/demo/.env.example": {
-        "postgres.backend": "DB_PASS",
+        "postgres.runtime": "DB_PASS",
+        "postgres.backend": "DB_MIGRATION_PASS",
         "redis.password": "REDIS_PASSWORD",
         "backend.jwt": "JWT_SECRET",
         "backend.recaptcha": "RECAPTCHA_SECRET",
@@ -37,11 +38,13 @@ TEMPLATES = {
     "Data/postgres/.env.example": {
         "postgres.admin": "POSTGRES_PASSWORD",
         "postgres.backend": "ESCALA_DB_PASSWORD",
+        "postgres.runtime": "ESCALA_DB_APP_PASSWORD",
         "postgres.cms": "STRAPI_DB_PASSWORD",
     },
     COMPOSE: {
         "postgres.admin": "POSTGRES_ADMIN_PASSWORD",
         "postgres.backend": "ESCALA_DB_PASSWORD",
+        "postgres.runtime": "ESCALA_DB_APP_PASSWORD",
         "postgres.cms": "STRAPI_DB_PASSWORD",
         "redis.password": "REDIS_PASSWORD",
         "backend.jwt": "BACKEND_JWT_SECRET",

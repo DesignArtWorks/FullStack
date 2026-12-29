@@ -48,8 +48,9 @@ auditoria append-only antes de dado real de cliente.
 
 Convergencia incremental para monolito modular/hexagonal, testes arquiteturais,
 Flyway como source of truth, contratos OpenAPI e reducao gradual de dependencias
-legadas. Kafka, brokers, microservices, RLS e multi-region permanecem condicionados
-a triggers concretos e nao sao compromisso desta release. As issues #37 e #85
+legadas. Kafka, brokers, microservices e multi-region permanecem condicionados
+a triggers concretos e nao sao compromisso desta release. RLS foi adotada na
+ADR-010 (#181). As issues #37 e #85
 ficam depois do gate #99: a primeira migra regra de `service` para o dominio
 por contexto, sem declarar a migracao concluida; a segunda separa server state
 do Zustand somente no piloto de Company.

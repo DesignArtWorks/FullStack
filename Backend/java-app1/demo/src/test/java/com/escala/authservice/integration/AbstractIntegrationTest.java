@@ -8,6 +8,7 @@ import com.escala.authservice.repository.CompanyRepository;
 import com.escala.authservice.repository.EmployeeRepository;
 import com.escala.authservice.repository.RoleRepository;
 import com.escala.authservice.repository.UserRepository;
+import com.escala.authservice.security.TenantAccessScope;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -46,7 +48,11 @@ abstract class AbstractIntegrationTest {
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
             .withDatabaseName("escala_test")
             .withUsername("escala")
-            .withPassword("escala");
+            .withPassword("escala")
+            .withInitScript("db/create-runtime-role.sql");
+
+    /** Mesmo papel do ambiente real: sem DDL e sujeito a RLS. O usuario do container so migra. */
+    static final String RUNTIME_ROLE = "escala_runtime";
 
     @Container
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine"))
@@ -55,8 +61,10 @@ abstract class AbstractIntegrationTest {
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("spring.datasource.username", () -> RUNTIME_ROLE);
+        registry.add("spring.datasource.password", () -> "test-only-runtime");
+        registry.add("spring.flyway.user", POSTGRES::getUsername);
+        registry.add("spring.flyway.password", POSTGRES::getPassword);
         registry.add("spring.data.redis.host", REDIS::getHost);
         registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
     }
@@ -82,11 +90,21 @@ abstract class AbstractIntegrationTest {
     @Autowired
     protected EmployeeRepository employeeRepository;
 
+    /** Cenarios e conferencias enxergam todas as empresas ate o teste chamar authenticateAs. */
+    private TenantAccessScope.SystemAccess fixtureAccess;
+
+    /** Conexao do dono das tabelas, fora do pool da aplicacao e sem RLS. */
+    protected static JdbcTemplate ownerJdbc() {
+        return new JdbcTemplate(new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+    }
+
     @BeforeEach
     void resetState() {
         SecurityContextHolder.clearContext();
+        fixtureAccess = TenantAccessScope.openSystemAccess();
         flushRedis();
-        jdbcTemplate.execute("""
+        ownerJdbc().execute("""
                 TRUNCATE TABLE
                   schedule_validation_acknowledgements,
                   schedule_cycle_assignments,
@@ -105,6 +123,7 @@ abstract class AbstractIntegrationTest {
 
     @AfterEach
     void clearSecurityContext() {
+        closeFixtureAccess();
         SecurityContextHolder.clearContext();
     }
 
@@ -120,7 +139,15 @@ abstract class AbstractIntegrationTest {
         return new TenantFixture(company, owner, employee);
     }
 
+    protected void closeFixtureAccess() {
+        if (fixtureAccess != null) {
+            fixtureAccess.close();
+            fixtureAccess = null;
+        }
+    }
+
     protected void authenticateAs(TenantFixture fixture, String... roleNames) {
+        closeFixtureAccess();
         Set<String> roles = Arrays.stream(roleNames).collect(Collectors.toSet());
         var principal = new com.escala.authservice.security.AuthenticatedUserPrincipal(
                 fixture.owner().getId(),

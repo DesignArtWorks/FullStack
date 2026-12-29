@@ -8,7 +8,7 @@ Todo recurso tenant-bound pertence a exatamente uma `Company`. Toda operacao nor
 
 Para recursos tenant-bound, o padrao de repository e `findByIdAndCompanyId(id, tenantId)`, inclusive antes de update e delete. Associacoes devem ser resolvidas com o mesmo `companyId`. Um resultado cross-tenant deve ser tratado como recurso inexistente para evitar enumeracao por UUID.
 
-O filtro Hibernate `tenantFilter` e defesa em profundidade no ciclo HTTP, nao substitui contratos tenant-aware em services, ports e repositories. Jobs e fluxos internos tambem devem informar tenant explicitamente.
+O filtro Hibernate `tenantFilter`, ativado em cada sessao, e a Row Level Security do PostgreSQL ([ADR-010](adr-010-rls-isolamento-tenant.md)) sao defesa em profundidade e nao substituem contratos tenant-aware em services, ports e repositories. Jobs e fluxos internos tambem devem informar tenant explicitamente.
 
 ## Classificacao inicial
 
@@ -27,7 +27,7 @@ Globais ou pre-tenant:
 - tokens de recuperacao vinculados ao usuario;
 - leads e contatos publicos ainda nao vinculados a uma empresa.
 
-Entidades novas devem ser classificadas nesta lista e, quando tenant-bound, possuir `company_id`, indice adequado e APIs de persistencia tenant-aware.
+Entidades novas devem ser classificadas nesta lista e, quando tenant-bound, possuir `company_id`, `@Filter`, politica RLS, indice adequado e APIs de persistencia tenant-aware.
 
 ## Acesso administrativo global
 
